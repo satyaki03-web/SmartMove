@@ -94,22 +94,36 @@ export const SURPRISE_PRESETS: Array<{
   amount: number;
   refundability: ChargeRefundability;
 }> = [
-  { label: 'Unlisted Painting Fee', amount: 3000, refundability: 'Non-Refundable' },
+  { label: 'Painting & Room Prep Fee', amount: 3000, refundability: 'Non-Refundable' },
   { label: 'Society Move-In / Gate Fee', amount: 2500, refundability: 'Non-Refundable' },
   { label: 'Agreement & KYC Processing', amount: 1500, refundability: 'Non-Refundable' },
   {
-    label: 'Mandatory Mattress / Setup Fee',
+    label: 'Mandatory Mattress / Setup',
     amount: 2000,
     refundability: 'Non-Refundable',
   },
 ];
 
-export const STEP_META: Array<{ step: ScreenStep; label: string }> = [
-  { step: 1, label: '1. Move Inputs' },
-  { step: 2, label: '2. True Cost' },
-  { step: 3, label: '3. Day-0 Checklist' },
-  { step: 4, label: '4. Surprise Fee' },
-  { step: 5, label: '5. Recovery Plan' },
+export const STEP_META: Array<{ step: ScreenStep; label: string; mobileLabel: string }> =
+  [
+    { step: 1, label: '1. Inputs', mobileLabel: 'Inputs' },
+    { step: 2, label: '2. True Cost', mobileLabel: 'Cost' },
+    { step: 3, label: '3. Day-0 Plan', mobileLabel: 'Plan' },
+    { step: 4, label: '4. Surprise Fee', mobileLabel: 'Fees' },
+    { step: 5, label: '5. Recovery', mobileLabel: 'Recover' },
+  ];
+
+export const WEEK2_OPTIONAL_ITEMS: Array<{ title: string; description: string }> = [
+  {
+    title: 'Address Updates & Admin',
+    description:
+      'Update Aadhaar, bank, employer HR, and food/parcel delivery addresses after settling in.',
+  },
+  {
+    title: 'Optional Room Purchases',
+    description:
+      'Buy extra storage racks, curtains, desk lamps, or kitchen upgrades once Week-1 cash clears.',
+  },
 ];
 
 export const DAY0_CHECKLIST_ITEMS: ChecklistItemDef[] = [

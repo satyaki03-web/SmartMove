@@ -1,45 +1,29 @@
 :root {
-  --bg-page: #f6f4ef;
+  --bg-page: #f4f4f6;
   --bg-surface: #ffffff;
-  --border: #ddd8cc;
-  --primary: #1b2433;
-  --primary-hover: #111827;
-  --text-on-primary: #f6f4ef;
-  --accent: #b8892b;
-  --accent-text: #7a5a12;
-  --text: #14181f;
-  --text-muted: #5e6572;
-  --warning: #9b2c2c;
-  --warning-bg: #f8e9e7;
-  --warning-text-on-bg: #9b2c2c;
-  --healthy: #2e6b4f;
-  --healthy-bg: #e7f0eb;
-  --healthy-text-on-bg: #2e6b4f;
-  --shadow-card: 0 1px 2px rgba(20, 24, 31, 0.06);
-  --font-serif: 'Source Serif 4', Georgia, serif;
-  --font-sans: 'Public Sans', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  --bg-muted: #eceef2;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --primary: #0b0b0e;
+  --primary-hover: #1c1c22;
+  --text-on-primary: #ffffff;
+  --text: #0b0b0e;
+  --text-muted: #6b7280;
+  --pastel-lime: #d9ff66;
+  --pastel-lime-text: #1a2e05;
+  --pastel-lavender: #ddd6fe;
+  --pastel-lavender-soft: #ede9fe;
+  --pastel-lavender-text: #3b2878;
+  --pastel-butter: #fef3a2;
+  --pastel-butter-tint: #fefce8;
+  --pastel-butter-text: #422006;
+  --pastel-blush: #ffd6e0;
+  --pastel-blush-soft: #fff1f4;
+  --pastel-blush-text: #881337;
+  --shadow-card: 0 1px 3px rgba(11, 11, 14, 0.04), 0 1px 2px rgba(11, 11, 14, 0.02);
+  --shadow-subtle: 0 1px 2px rgba(11, 11, 14, 0.05);
+  --font-display:
+    'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-page: #0e1116;
-    --bg-surface: #161b22;
-    --border: #262d38;
-    --primary: #ece8df;
-    --primary-hover: #f6f4ef;
-    --text-on-primary: #0e1116;
-    --accent: #d4a73f;
-    --accent-text: #d4a73f;
-    --text: #ece8df;
-    --text-muted: color-mix(in srgb, #ece8df 72%, #161b22);
-    --warning: #e07a72;
-    --warning-bg: #0e1116;
-    --warning-text-on-bg: #e07a72;
-    --healthy: #6fbf98;
-    --healthy-bg: #0e1116;
-    --healthy-text-on-bg: #6fbf98;
-    --shadow-card: 0 1px 2px rgba(20, 24, 31, 0.06);
-    color-scheme: dark;
-  }
 }

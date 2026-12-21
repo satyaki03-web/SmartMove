@@ -7,7 +7,7 @@
     background-color: var(--bg-page);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     max-width: 100%;
@@ -18,9 +18,9 @@
   h2,
   h3,
   .font-display {
-    font-family: var(--font-serif);
-    font-weight: 600;
-    text-wrap: balance;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
   }
 
   input[type='number']::-webkit-inner-spin-button,
@@ -41,8 +41,15 @@
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 26px;
   box-shadow: var(--shadow-card);
+}
+
+.hero-card {
+  background-color: var(--primary);
+  color: var(--text-on-primary);
+  border-radius: 26px;
+  box-shadow: 0 8px 24px rgba(11, 11, 14, 0.12);
 }
 
 .skip-link {
@@ -50,10 +57,10 @@
   left: -9999px;
   top: 0;
   z-index: 100;
-  padding: 12px 16px;
+  padding: 12px 18px;
   background-color: var(--primary);
   color: var(--text-on-primary);
-  border-radius: 8px;
+  border-radius: 9999px;
   font-size: 14px;
   font-weight: 600;
 }
@@ -61,7 +68,7 @@
 .skip-link:focus {
   left: 16px;
   top: 16px;
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--pastel-lime);
   outline-offset: 2px;
 }
 

@@ -1,4 +1,5 @@
 import { Suspense, lazy, useState } from 'react';
+import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Screen1Inputs } from './components/Screen1Inputs';
 import { Screen2Breakdown } from './components/Screen2Breakdown';
@@ -89,7 +90,7 @@ export default function App() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="flex-1 w-full max-w-[1120px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-24 sm:pb-16 focus:outline-none"
+        className="flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 md:pt-9 pb-10 md:pb-12 focus:outline-none"
       >
         {currentStep === 1 && (
           <Screen1Inputs
@@ -109,7 +110,7 @@ export default function App() {
 
         {currentStep === 3 && (
           <Screen3Checklist
-            moveInDate={inputs.moveInDate}
+            inputs={inputs}
             checkedIds={checkedIds}
             onToggleItem={handleToggleChecklistItem}
             onBack={() => navigateToStep(2)}
@@ -137,6 +138,8 @@ export default function App() {
           />
         )}
       </main>
+
+      <Footer />
 
       {isScopeOpen && (
         <Suspense fallback={null}>

@@ -96,7 +96,7 @@ export function buildPreSigningScript(
   const typeLabel = accommodationType === 'PG / Hostel' ? 'PG' : 'shared flat';
 
   if (charges.length === 0) {
-    return `Hi, before I transfer the token for the ${city} ${typeLabel}, could you please confirm the exact deposit refund timeline and confirm in writing that there are no additional move-in or maintenance charges? I want to finalize my full move-in budget cleanly today.`;
+    return `Hi, before I transfer the token for the ${city} ${typeLabel}, could you please confirm the exact deposit refund timeline and verify in writing that there are no additional move-in or maintenance charges? I want to finalize my full move-in budget cleanly today.`;
   }
 
   const chargePhrase =
@@ -104,5 +104,5 @@ export function buildPreSigningScript(
       ? `${formatINR(charges[0].amount)} ${charges[0].label}`
       : `${formatINR(totalSurprise)} (${charges.map((c) => c.label).join(' + ')})`;
 
-  return `Hi, before I transfer the token for the ${city} ${typeLabel}, could you please confirm in writing that the newly mentioned ${chargePhrase} is mandatory and clarify the exact deposit refund timeline? I want to finalize my full move-in budget cleanly today.`;
+  return `Hi, before I transfer the token for the ${city} ${typeLabel}, could you please verify in writing that the newly mentioned ${chargePhrase} is mandatory and clarify the exact deposit refund timeline? I want to finalize my full move-in budget cleanly today.`;
 }

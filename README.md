@@ -18,8 +18,8 @@ First-time movers aged 18 to 25 relocating into PGs or shared flats across India
 1. **Move Inputs (`src/components/Screen1Inputs.tsx`)**: Captures city (`Kolkata`, `Bengaluru`, `Pune`, `Mumbai`, `Delhi NCR`), accommodation type (`PG / Hostel` or `Shared Flat`), monthly rent, deposit asked, brokerage fee, setup cost, available cash, and planned move-in date. Blocks blank or zero rent and cash with inline validation alerts, and provides a one-click **Sample scenario** (Bengaluru PG move).
 2. **True-Cost Breakdown & Benchmark Flag (`src/components/Screen2Breakdown.tsx`)**: Displays total upfront cash needed, remaining Week-1 reserve, deposit-to-rent multiplier benchmarked against `CITY_NORMS`, and an itemized cost ledger.
 3. **Day-0 Move-In Checklist (`src/components/Screen3Checklist.tsx`)**: Computes target dates from `moveInDate` (T-5 broadband booking, T-3 lock-in verification, T-2 hidden-fee confirmation, and Day-0 evidence tasks) with live completion tracking.
-4. **Surprise Fee Stress Test (`src/components/Screen4SurpriseFee.tsx` & `src/components/SurpriseFeePreview.tsx`)**: Logs unexpected signing-day charges using realistic presets or custom inputs and previews the immediate impact on the Week-1 reserve.
-5. **Recovery Plan & Pre-Signing Action (`src/components/Screen5Recovery.tsx` & `src/components/RecoverySimulator.tsx`)**: Compares Before vs. After reserves, simulates three cash-recovery levers, and generates a copy-ready WhatsApp/email confirmation script.
+4. **Surprise Fee Stress Test (`src/components/Screen4SurpriseFee.tsx`)**: Logs unexpected signing-day charges using selectable quick-fill presets or custom inputs with duplicate detection, and previews the immediate impact on the Week-1 reserve.
+5. **Recovery Plan & Pre-Signing Action (`src/components/Screen5Recovery.tsx` & `src/components/RecoverySimulator.tsx`)**: Compares Before vs. After reserves, simulates three cash-recovery levers, and generates a copy-ready WhatsApp pre-signing script.
 
 ## 4. Architecture & Repository Structure
 
@@ -30,16 +30,18 @@ smartmove/
   src/
     components/
       CurrencyField.tsx          # Accessible ₹ input control with inline alert binding
-      Header.tsx                 # Top bar, Sample scenario & Prototype Scope controls, 5-step nav
+      Footer.tsx                 # Team attribution & illustrative disclaimer footer
+      Header.tsx                 # Top bar, Sample scenario, Prototype Scope & responsive nav
       Icons.tsx                  # Inline 1.5px stroke SVGs (zero external icon libraries)
+      LiveSummarySidebar.tsx     # Sticky Jet Black Day-0 estimate + 2-col Pastel Bento KPIs
+      PageHeader.tsx             # Step badge, highlighted display heading & location pill
       PrototypeScopeModal.tsx    # Lazy-loaded dialog with keyboard focus trap & Escape handling
       RecoverySimulator.tsx      # Interactive 3-lever buffer recovery switches
       Screen1Inputs.tsx          # Screen 1 form & validation
-      Screen2Breakdown.tsx       # Screen 2 hero figures, benchmark alert & dotted ledger
-      Screen3Checklist.tsx       # Screen 3 date-anchored move-in checklist
-      Screen4SurpriseFee.tsx     # Screen 4 surprise fee entry & presets
+      Screen2Breakdown.tsx       # Screen 2 SVG donut breakdown & Model Tenancy Act banner
+      Screen3Checklist.tsx       # Screen 3 date-anchored move-in checklist & Week 2+ drawer
+      Screen4SurpriseFee.tsx     # Screen 4 surprise fee entry, presets & duplicate guard
       Screen5Recovery.tsx        # Screen 5 Before/After summary, simulator & message copy
-      SurpriseFeePreview.tsx     # Live Week-1 buffer preview & added charge list
     data/
       constants.ts               # Domain types, city norms, presets, checklist items & constants
     lib/
@@ -77,8 +79,8 @@ smartmove/
 ## 6. Tech Stack & Design System
 
 - **Core**: React 19.3.1, TypeScript, Vite 8.4.4, Tailwind CSS 4.3.5
-- **Typography**: `Source Serif 4` (weight 600) for headings and display totals; `Public Sans` (weights 400, 500, 600) for UI labels and tabular-nums financial figures
-- **Theme Tokens (`src/styles/tokens.css`)**: Warm paper (`#F6F4EF`), crisp card surfaces (`#FFFFFF`), hairline borders (`#DDD8CC`), deep navy primary (`#1B2433`), muted brass accent (`#B8892B`), oxblood warning (`#9B2C2C`), and forest healthy (`#2E6B4F`), paired with `@media (prefers-color-scheme: dark)` counterparts
+- **Typography**: `Plus Jakarta Sans` (weights 600, 700, 800) for headings and display figures; `Inter` (weights 400, 500, 600) for UI labels and tabular-nums financial figures
+- **Theme Tokens (`src/styles/tokens.css`)**: Neutral light canvas (`#F4F4F6`), crisp rounded card surfaces (`#FFFFFF`), hairline borders (`#E4E4EA`), Jet Black primary (`#0B0B0E`), and pastel bento semantic fills (Lime `#D9FF66`, Lavender `#DDD6FE`, Butter `#FEF3A2`, Blush Coral `#FFD6E0`)
 
 ## 7. Accessibility & Security Posture
 

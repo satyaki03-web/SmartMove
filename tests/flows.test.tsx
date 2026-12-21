@@ -35,7 +35,7 @@ describe('SmartMove end-to-end flows & accessibility', () => {
 
     // Still on Screen 1
     expect(
-      screen.getByRole('heading', { name: /check your real day-0 cash requirement/i })
+      screen.getByRole('heading', { name: /plan your move\./i })
     ).toBeInTheDocument();
 
     // Zero rent also blocked
@@ -49,11 +49,12 @@ describe('SmartMove end-to-end flows & accessibility', () => {
     ).toBeInTheDocument();
   });
 
-  it('updates city norms and accommodation toggle live across Screens 1 and 2', async () => {
+  it('updates city norms, live Day-0 estimate, and accommodation toggle across Screens 1 and 2', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.selectOptions(screen.getByLabelText(/^city$/i), 'Bengaluru');
+    const cityGroup = screen.getByRole('radiogroup', { name: /destination city/i });
+    await user.click(within(cityGroup).getByRole('radio', { name: 'Bengaluru' }));
     expect(
       screen.getByText(/PG norm: 1–2 mo · Shared flat norm: 4–6 mo/i)
     ).toBeInTheDocument();
@@ -66,12 +67,15 @@ describe('SmartMove end-to-end flows & accessibility', () => {
     await user.type(screen.getByLabelText(/security deposit asked/i), '50000');
     await user.type(screen.getByLabelText(/total available move-in cash/i), '80000');
 
+    // Live Day-0 Estimate updates on Screen 1 before submitting (10000 + 50000 + 3000 setup)
+    expect(screen.getByText('₹63,000')).toBeInTheDocument();
+
     await user.click(
       screen.getByRole('button', { name: /calculate true move-in cost/i })
     );
 
     expect(
-      screen.getByRole('heading', { name: /true-cost breakdown & benchmark flag/i })
+      screen.getByRole('heading', { name: /know the true cost\./i })
     ).toBeInTheDocument();
     expect(screen.getByText('Within typical range')).toBeInTheDocument();
   });
@@ -93,6 +97,7 @@ describe('SmartMove end-to-end flows & accessibility', () => {
     expect(screen.getByLabelText(/monthly rent/i)).toHaveValue(11000);
     expect(screen.getByLabelText(/security deposit asked/i)).toHaveValue(33000);
     expect(screen.getByLabelText(/total available move-in cash/i)).toHaveValue(55000);
+    expect(screen.getByText('₹53,000')).toBeInTheDocument();
 
     // Screen 2: Breakdown & Benchmark Flag
     await user.click(
@@ -101,12 +106,13 @@ describe('SmartMove end-to-end flows & accessibility', () => {
     expect(screen.getAllByText('₹53,000')).toHaveLength(2);
     expect(screen.getByText('₹2,000')).toBeInTheDocument();
     expect(screen.getByText('Above city norm')).toBeInTheDocument();
+    expect(screen.getByText(/Model Tenancy Act, 2021/i)).toBeInTheDocument();
     await expectAccessible(container);
 
     // Screen 3: Day-0 Checklist
     await user.click(screen.getByRole('button', { name: /view my day-0 checklist/i }));
     expect(
-      screen.getByRole('heading', { name: /day-0 move-in checklist/i })
+      screen.getByRole('heading', { name: /get day-0 ready\./i })
     ).toBeInTheDocument();
     expect(screen.getByText('0 of 6 done')).toBeInTheDocument();
     expect(screen.getAllByText(/T-5 Days ·/i).length).toBe(1);
@@ -119,14 +125,22 @@ describe('SmartMove end-to-end flows & accessibility', () => {
     expect(
       screen.getByRole('progressbar', { name: /checklist completion/i })
     ).toHaveAttribute('aria-valuenow', '1');
+
+    // Expand optional Week 2+ drawer
+    const week2Toggle = screen.getByRole('button', { name: /can wait \(week 2\+\)/i });
+    expect(week2Toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(week2Toggle);
+    expect(week2Toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Address Updates & Admin')).toBeInTheDocument();
+    expect(screen.getByText('Optional Room Purchases')).toBeInTheDocument();
     await expectAccessible(container);
 
     // Screen 4: Surprise Fee (validation, XSS payload escaping, preset/custom entry)
     await user.click(
-      screen.getByRole('button', { name: /\+ broker added a surprise charge\?/i })
+      screen.getByRole('button', { name: /broker added a surprise charge\?/i })
     );
     expect(
-      screen.getByRole('heading', { name: /unexpected signing-day charge\?/i })
+      screen.getByRole('heading', { name: /a new fee just dropped\?/i })
     ).toBeInTheDocument();
 
     // Reject empty/0 charge
@@ -137,9 +151,24 @@ describe('SmartMove end-to-end flows & accessibility', () => {
       /add at least one surprise charge greater than ₹0/i
     );
 
+    // Test preset selection, duplicate prevention, and removal
+    await user.click(screen.getByRole('button', { name: /^painting & room prep fee/i }));
+    await user.click(
+      screen.getByRole('button', { name: /add surprise charge to list/i })
+    );
+    await user.click(screen.getByRole('button', { name: /^painting & room prep fee/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /already in your added surprise charges list/i
+    );
+    await user.click(
+      screen.getByRole('button', { name: /^remove painting & room prep fee$/i })
+    );
+
     // Test XSS string in charge label
     const xssPayload = "<script>alert('xss')</script>";
+    await user.clear(screen.getByLabelText(/charge name/i));
     await user.type(screen.getByLabelText(/charge name/i), xssPayload);
+    await user.clear(screen.getByLabelText(/amount demanded/i));
     await user.type(screen.getByLabelText(/amount demanded/i), '3000');
     await user.click(
       screen.getByRole('button', { name: /add surprise charge to list/i })
@@ -154,10 +183,13 @@ describe('SmartMove end-to-end flows & accessibility', () => {
       screen.getByRole('button', { name: /recalculate budget & recovery plan/i })
     );
     expect(
-      screen.getByRole('heading', { name: /recovery plan & pre-signing action/i })
+      screen.getByRole('heading', { name: /get your buffer back\./i })
     ).toBeInTheDocument();
     expect(screen.getByText('Budget Breach Detected')).toBeInTheDocument();
-    expect(screen.getByText('-₹1,000')).toBeInTheDocument();
+    expect(screen.getAllByText('-₹1,000')).toHaveLength(5);
+    expect(screen.getByText('Reserve impact')).toBeInTheDocument();
+    expect(screen.getByText('No levers active')).toBeInTheDocument();
+    expect(screen.getByText(/National Consumer Helpline \(1915\)/i)).toBeInTheDocument();
     await expectAccessible(container);
 
     // Toggle recovery switches and observe live Week-1 reserve update
@@ -165,14 +197,17 @@ describe('SmartMove end-to-end flows & accessibility', () => {
     expect(switches).toHaveLength(3);
     await user.click(switches[0]);
     expect(screen.getByText('+₹1,500 recovered')).toBeInTheDocument();
+    expect(screen.getByText('+₹1,500 freed')).toBeInTheDocument();
     expect(screen.getByText('Tight Week-1 Buffer')).toBeInTheDocument();
 
     await user.click(switches[1]);
     expect(screen.getByText('+₹4,250 recovered')).toBeInTheDocument();
+    expect(screen.getByText('+₹4,250 freed')).toBeInTheDocument();
     expect(screen.getByText('Tight Week-1 Buffer')).toBeInTheDocument();
 
     await user.click(switches[2]);
     expect(screen.getByText('+₹5,750 recovered')).toBeInTheDocument();
+    expect(screen.getByText('+₹5,750 freed')).toBeInTheDocument();
     expect(screen.getByText('Manageable, But Verify First')).toBeInTheDocument();
 
     // Copy Message button
