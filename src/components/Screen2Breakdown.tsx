@@ -137,7 +137,7 @@ export function Screen2Breakdown({ inputs, onBack, onNext }: Screen2BreakdownPro
         moveInDate={inputs.moveInDate}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start lg:items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start lg:items-start">
         <div className="lg:col-span-7 space-y-5 order-2 lg:order-1">
           {/* Live SmartMove Quote Grade Strip */}
           <div
@@ -416,13 +416,14 @@ export function Screen2Breakdown({ inputs, onBack, onNext }: Screen2BreakdownPro
           </div>
         </div>
 
-        <div className="lg:col-span-5 order-1 lg:order-2 lg:flex lg:flex-col">
+        <div className="lg:col-span-5 order-1 lg:order-2 lg:self-start lg:sticky lg:top-6 lg:h-auto lg:space-y-4">
           <LiveSummarySidebar
             inputs={inputs}
             title="True cost summary"
             subtitleText={heroSubtitle}
+            compactDesktop
           >
-            <div className="hidden lg:flex lg:flex-col lg:flex-1 lg:justify-between surface-card p-5 space-y-4">
+            <div className="hidden lg:block surface-card p-6 space-y-5">
               <div className="space-y-1">
                 <h3 className="font-display text-[15px] font-bold text-[var(--text)]">
                   Deposit &amp; cash check
@@ -433,7 +434,7 @@ export function Screen2Breakdown({ inputs, onBack, onNext }: Screen2BreakdownPro
                 </p>
               </div>
 
-              <div className="space-y-2.5 text-[13px] border-t border-[var(--border)] pt-3">
+              <div className="space-y-2.5 text-[13px] border-t border-[#ECECEF] pt-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[var(--text-muted)]">
                     {inputs.city} norm cap ({norm.max}×)
@@ -458,7 +459,7 @@ export function Screen2Breakdown({ inputs, onBack, onNext }: Screen2BreakdownPro
                 </div>
               </div>
 
-              <div className="rounded-[16px] bg-[var(--bg-page)] px-3.5 py-2.5 text-[12px] text-[var(--text-muted)]">
+              <div className="rounded-[16px] bg-[var(--bg-page)] px-3.5 py-2.5 mt-4 text-[12px] text-[var(--text-muted)]">
                 {isAboveNorm
                   ? `Asking to cap your deposit at ${norm.max}× frees ${formatINR(Math.max(0, deposit - rent * norm.max))} for Week 1.`
                   : 'Deposit sits within local norms—confirm refund timeline in writing before paying.'}
