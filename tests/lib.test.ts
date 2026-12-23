@@ -7,15 +7,28 @@ import {
   HEALTHY_RESERVE_THRESHOLD,
   MoveInputs,
 } from '../src/data/constants';
-import { evaluateDepositBenchmark, getCityNorm } from '../src/lib/benchmarks';
+import {
+  evaluateDepositBenchmark,
+  evaluateLocalityRent,
+  evaluateQuoteGrade,
+  getCityLocalities,
+  getCityNorm,
+  getDistanceOption,
+  getLocalityOption,
+  getMonthlyMealCost,
+} from '../src/lib/benchmarks';
 import {
   calculateDepositRatio,
+  calculateFullQuoteUpfrontCash,
   calculateRecoverySimulation,
   calculateShortfallAmount,
   calculateTotalUpfrontCash,
   calculateWeek1Reserve,
+  divideByShare,
   evaluateReserveTone,
   extractNumericMoveValues,
+  extractPersonalMoveValues,
+  getShareDivisor,
   parseNonNegativeNumber,
   validateMoveInputs,
 } from '../src/lib/calculations';
@@ -35,7 +48,13 @@ import {
 
 const makeInputs = (overrides: Partial<MoveInputs> = {}): MoveInputs => ({
   city: 'Bengaluru',
+  locality: 'BTM / HSR Layout',
+  distanceBand: 'nearby',
+  mealsOption: 'included',
+  monthlyMealCost: '3000',
   accommodationType: 'PG / Hostel',
+  occupancy: 1,
+  quoteBasis: 'individual',
   monthlyRent: '11000',
   depositAsked: '33000',
   brokerageFee: '5500',
@@ -189,6 +208,65 @@ describe('calculations', () => {
     );
     expect(zeroSetup.lever3Gain).toBe(1500);
   });
+
+  it('splits shared quote costs by occupancy while keeping availableCash personal', () => {
+    expect(getShareDivisor({ occupancy: 1, quoteBasis: 'total' })).toBe(1);
+    expect(getShareDivisor({ occupancy: 3, quoteBasis: 'individual' })).toBe(1);
+    expect(getShareDivisor({ occupancy: 3, quoteBasis: 'total' })).toBe(3);
+
+    expect(divideByShare(10000, 1)).toBe(10000);
+    expect(divideByShare(10000, 3)).toBe(3333);
+
+    const sharedInputs = makeInputs({
+      accommodationType: 'Shared Flat',
+      occupancy: 3,
+      quoteBasis: 'total',
+      monthlyRent: '30000',
+      depositAsked: '150000',
+      brokerageFee: '15000',
+      setupCost: '3000',
+      availableCash: '80000',
+    });
+
+    expect(extractPersonalMoveValues(sharedInputs)).toEqual({
+      divisor: 3,
+      rent: 10000,
+      deposit: 50000,
+      brokerage: 5000,
+      setup: 1000,
+      availableCash: 80000,
+      fullRent: 30000,
+      fullDeposit: 150000,
+      fullBrokerage: 15000,
+      fullSetup: 3000,
+    });
+
+    const surprise = [
+      {
+        id: 's1',
+        label: 'Painting Fee',
+        amount: 3000,
+        refundability: 'Non-Refundable' as const,
+      },
+    ];
+
+    expect(calculateFullQuoteUpfrontCash(sharedInputs)).toBe(198000);
+    expect(calculateTotalUpfrontCash(sharedInputs)).toBe(66000);
+    expect(calculateFullQuoteUpfrontCash(sharedInputs, surprise)).toBe(201000);
+    expect(calculateTotalUpfrontCash(sharedInputs, surprise)).toBe(67000);
+
+    const sharedSim = calculateRecoverySimulation(sharedInputs, surprise, {
+      waiveHalfSurprise: true,
+      splitIntoMonth2: false,
+      deferSetup: false,
+    });
+    expect(sharedSim.originalTotal).toBe(66000);
+    expect(sharedSim.surpriseTotal).toBe(1000);
+    expect(sharedSim.originalReserve).toBe(14000);
+    expect(sharedSim.baseNewReserve).toBe(13000);
+    expect(sharedSim.lever1Gain).toBe(500);
+    expect(sharedSim.simulatedReserve).toBe(13500);
+  });
 });
 
 describe('benchmarks', () => {
@@ -230,6 +308,201 @@ describe('benchmarks', () => {
     );
     expect(bengaluruFlatWithin.ratio).toBe(6);
     expect(bengaluruFlatWithin.isAboveNorm).toBe(false);
+  });
+
+  it('evaluates locality rent bands and distance commute options across all branches', () => {
+    for (const city of CITIES) {
+      const localities = getCityLocalities(city);
+      expect(localities.length).toBeGreaterThanOrEqual(4);
+      expect(getLocalityOption(city, 'Nonexistent Zone')).toEqual(localities[0]);
+    }
+
+    expect(getDistanceOption('walking').commuteCost).toBe(0);
+    expect(getDistanceOption('nearby').commuteCost).toBe(1000);
+    expect(getDistanceOption('farther').commuteCost).toBe(2000);
+
+    const blankRent = evaluateLocalityRent(
+      'Kolkata',
+      'Sector V (IT/College Hub)',
+      'PG / Hostel',
+      0
+    );
+    expect(blankRent.badgeLabel).toBe('Illustrative band');
+    expect(blankRent.summaryText).toContain('Typical Sector V PGs: ₹6,000–₹9,500/mo.');
+
+    const belowRent = evaluateLocalityRent(
+      'Kolkata',
+      'Karunamoyee / Sec II',
+      'PG / Hostel',
+      5000
+    );
+    expect(belowRent.status).toBe('below');
+
+    const withinRent = evaluateLocalityRent(
+      'Kolkata',
+      'Sector V (IT/College Hub)',
+      'PG / Hostel',
+      7500
+    );
+    expect(withinRent.status).toBe('within');
+    expect(withinRent.summaryText).toContain('Within typical Sector V PGs range');
+
+    const upperRent = evaluateLocalityRent(
+      'Kolkata',
+      'Karunamoyee / Sec II',
+      'PG / Hostel',
+      8000
+    );
+    expect(upperRent.status).toBe('upper');
+    expect(upperRent.summaryText).toContain(
+      'Quoted ₹8,000 is at the upper end of typical Karunamoyee PGs (₹6,000–₹8,000).'
+    );
+
+    const aboveRent = evaluateLocalityRent(
+      'Kolkata',
+      'Kestopur / New Town',
+      'Shared Flat',
+      11000
+    );
+    expect(aboveRent.status).toBe('above');
+    expect(aboveRent.summaryText).toContain('above typical Kestopur shared flat shares');
+
+    const otherAreaRent = evaluateLocalityRent(
+      'Kolkata',
+      'Other Area',
+      'PG / Hostel',
+      7000
+    );
+    expect(otherAreaRent.summaryText).toContain('Within typical Kolkata PGs range');
+  });
+
+  it('extracts monthly meal costs and grades quotes A, B, or C deterministically', () => {
+    expect(getMonthlyMealCost('included', '3500')).toBe(0);
+    expect(getMonthlyMealCost('excluded', '3500')).toBe(3500);
+    expect(getMonthlyMealCost('excluded', '')).toBe(0);
+    expect(getMonthlyMealCost('excluded', '-500')).toBe(0);
+
+    const kolkataWithinDep = evaluateDepositBenchmark(
+      'Kolkata',
+      'PG / Hostel',
+      16000,
+      8000
+    );
+    const kolkataAboveDep = evaluateDepositBenchmark(
+      'Kolkata',
+      'PG / Hostel',
+      24000,
+      8000
+    );
+    const karunamoyeeWithinRent = evaluateLocalityRent(
+      'Kolkata',
+      'Karunamoyee / Sec II',
+      'PG / Hostel',
+      8000
+    );
+    const karunamoyeeAboveRent = evaluateLocalityRent(
+      'Kolkata',
+      'Karunamoyee / Sec II',
+      'PG / Hostel',
+      9500
+    );
+    const otherAreaRent = evaluateLocalityRent(
+      'Kolkata',
+      'Other Area',
+      'PG / Hostel',
+      12000
+    );
+
+    // Grade C cases
+    expect(
+      evaluateQuoteGrade({
+        city: 'Kolkata',
+        accommodationType: 'PG / Hostel',
+        depositBenchmark: kolkataAboveDep,
+        week1Reserve: 0,
+        perPersonRent: 8000,
+        localityRent: karunamoyeeWithinRent,
+      }).grade
+    ).toBe('C');
+
+    expect(
+      evaluateQuoteGrade({
+        city: 'Kolkata',
+        accommodationType: 'PG / Hostel',
+        depositBenchmark: kolkataAboveDep,
+        week1Reserve: 1500,
+        perPersonRent: 8000,
+        localityRent: karunamoyeeWithinRent,
+      })
+    ).toMatchObject({ grade: 'C', title: 'High Risk — Pause Token' });
+
+    expect(
+      evaluateQuoteGrade({
+        city: 'Kolkata',
+        accommodationType: 'PG / Hostel',
+        depositBenchmark: kolkataWithinDep,
+        week1Reserve: -500,
+        perPersonRent: 8000,
+        localityRent: karunamoyeeWithinRent,
+      }).grade
+    ).toBe('C');
+
+    // Grade A cases
+    expect(
+      evaluateQuoteGrade({
+        city: 'Kolkata',
+        accommodationType: 'PG / Hostel',
+        depositBenchmark: kolkataWithinDep,
+        week1Reserve: 4000,
+        perPersonRent: 8000,
+        localityRent: karunamoyeeWithinRent,
+      })
+    ).toMatchObject({ grade: 'A', title: 'Safe to Proceed' });
+
+    expect(
+      evaluateQuoteGrade({
+        city: 'Kolkata',
+        accommodationType: 'PG / Hostel',
+        depositBenchmark: kolkataWithinDep,
+        week1Reserve: 6000,
+        perPersonRent: 12000,
+        localityRent: otherAreaRent,
+      }).grade
+    ).toBe('A');
+
+    // Grade B cases
+    expect(
+      evaluateQuoteGrade({
+        city: 'Kolkata',
+        accommodationType: 'PG / Hostel',
+        depositBenchmark: kolkataAboveDep,
+        week1Reserve: 5000,
+        perPersonRent: 8000,
+        localityRent: karunamoyeeWithinRent,
+      })
+    ).toMatchObject({ grade: 'B', title: 'Verify First' });
+
+    expect(
+      evaluateQuoteGrade({
+        city: 'Kolkata',
+        accommodationType: 'PG / Hostel',
+        depositBenchmark: kolkataWithinDep,
+        week1Reserve: 2500,
+        perPersonRent: 8000,
+        localityRent: karunamoyeeWithinRent,
+      }).grade
+    ).toBe('B');
+
+    expect(
+      evaluateQuoteGrade({
+        city: 'Kolkata',
+        accommodationType: 'PG / Hostel',
+        depositBenchmark: kolkataWithinDep,
+        week1Reserve: 5000,
+        perPersonRent: 9500,
+        localityRent: karunamoyeeAboveRent,
+      }).grade
+    ).toBe('B');
   });
 });
 
@@ -313,5 +586,164 @@ describe('formatters', () => {
       },
     ]);
     expect(multiChargeScript).toContain('₹5,500 (Painting Fee + Gate Fee)');
+
+    const sharedScript = buildPreSigningScript('Bengaluru', 'Shared Flat', [], 3);
+    expect(sharedScript).toContain('Bengaluru shared flat (3-sharing)');
+
+    const localityScript = buildPreSigningScript(
+      'Kolkata',
+      'PG / Hostel',
+      [],
+      1,
+      'Karunamoyee / Sec II'
+    );
+    expect(localityScript).toContain('for the Karunamoyee PG in Kolkata');
+  });
+
+  it('rejects extreme currency values above MAX_CURRENCY_INPUT and clamps meal cost', () => {
+    const extremeErrors = validateMoveInputs(
+      makeInputs({
+        monthlyRent: '100000001',
+        depositAsked: '100000001',
+        brokerageFee: '100000001',
+        setupCost: '100000001',
+        availableCash: '100000001',
+      })
+    );
+    expect(extremeErrors.monthlyRent).toBe('Monthly rent cannot exceed ₹10,00,00,000.');
+    expect(extremeErrors.depositAsked).toBe(
+      'Security deposit cannot exceed ₹10,00,00,000.'
+    );
+    expect(extremeErrors.brokerageFee).toBe('Brokerage fee cannot exceed ₹10,00,00,000.');
+    expect(extremeErrors.setupCost).toBe(
+      'Setup & shifting cost cannot exceed ₹10,00,00,000.'
+    );
+    expect(extremeErrors.availableCash).toBe(
+      'Available move-in cash cannot exceed ₹10,00,00,000.'
+    );
+    expect(getMonthlyMealCost('excluded', '999999999')).toBe(100000000);
+  });
+
+  it('verifies Scenario A, Scenario B (Grade A), Scenario C (3-person split), and cross-year 2027-01-04 checklist dates', () => {
+    // Scenario A: Kolkata -> Karunamoyee / Sec II -> Nearby -> Meals Included -> PG / Hostel -> Solo
+    const scenarioA = makeInputs({
+      city: 'Kolkata',
+      locality: 'Karunamoyee / Sec II',
+      distanceBand: 'nearby',
+      mealsOption: 'included',
+      accommodationType: 'PG / Hostel',
+      occupancy: 1,
+      quoteBasis: 'individual',
+      monthlyRent: '8000',
+      depositAsked: '24000',
+      brokerageFee: '0',
+      setupCost: '3500',
+      availableCash: '37500',
+      moveInDate: '2027-01-04',
+    });
+    const scenarioADay0 = calculateTotalUpfrontCash(scenarioA);
+    const scenarioAReserve = calculateWeek1Reserve(37500, scenarioADay0);
+    const scenarioADep = evaluateDepositBenchmark('Kolkata', 'PG / Hostel', 24000, 8000);
+    const scenarioALoc = evaluateLocalityRent(
+      'Kolkata',
+      'Karunamoyee / Sec II',
+      'PG / Hostel',
+      8000
+    );
+    const scenarioAGrade = evaluateQuoteGrade({
+      city: 'Kolkata',
+      accommodationType: 'PG / Hostel',
+      depositBenchmark: scenarioADep,
+      week1Reserve: scenarioAReserve,
+      perPersonRent: 8000,
+      localityRent: scenarioALoc,
+    });
+    expect(scenarioADay0).toBe(35500);
+    expect(scenarioAReserve).toBe(2000);
+    expect(scenarioADep.ratio).toBe(3);
+    expect(scenarioAGrade.grade).toBe('C');
+
+    // Adding Painting & Room Prep Fee (₹3,000) pushes reserve to -₹1,000 shortfall
+    const scenarioAWithSurprise = calculateTotalUpfrontCash(scenarioA, [
+      {
+        id: 'p1',
+        label: 'Painting & Room Prep Fee',
+        amount: 3000,
+        refundability: 'Non-Refundable',
+      },
+    ]);
+    expect(scenarioAWithSurprise).toBe(38500);
+    expect(calculateWeek1Reserve(37500, scenarioAWithSurprise)).toBe(-1000);
+    expect(evaluateReserveTone(-1000)).toBe('shortfall');
+
+    // Cross-year checklist date rollover: 4 Jan 2027 -> T-5 = 30 Dec 2026
+    expect(shiftISODate('2027-01-04', BROADBAND_LEAD_DAYS)).toBe('2026-12-30');
+    const decDate = getChecklistItemDate('2027-01-04', BROADBAND_LEAD_DAYS);
+    expect(decDate).toContain('30 Dec');
+    expect(decDate).toContain('2026');
+
+    // Scenario B: Healthy Grade A
+    const scenarioB = makeInputs({
+      city: 'Kolkata',
+      locality: 'Karunamoyee / Sec II',
+      distanceBand: 'nearby',
+      mealsOption: 'included',
+      accommodationType: 'PG / Hostel',
+      occupancy: 1,
+      monthlyRent: '7500',
+      depositAsked: '15000',
+      brokerageFee: '0',
+      setupCost: '3000',
+      availableCash: '32000',
+    });
+    const scenarioBDay0 = calculateTotalUpfrontCash(scenarioB);
+    const scenarioBReserve = calculateWeek1Reserve(32000, scenarioBDay0);
+    expect(scenarioBDay0).toBe(25500);
+    expect(scenarioBReserve).toBe(6500);
+    expect(
+      evaluateQuoteGrade({
+        city: 'Kolkata',
+        accommodationType: 'PG / Hostel',
+        depositBenchmark: evaluateDepositBenchmark('Kolkata', 'PG / Hostel', 15000, 7500),
+        week1Reserve: scenarioBReserve,
+        perPersonRent: 7500,
+        localityRent: evaluateLocalityRent(
+          'Kolkata',
+          'Karunamoyee / Sec II',
+          'PG / Hostel',
+          7500
+        ),
+      }).grade
+    ).toBe('A');
+
+    // Scenario C: 3-person Shared Flat split
+    const scenarioC = makeInputs({
+      city: 'Bengaluru',
+      accommodationType: 'Shared Flat',
+      occupancy: 3,
+      quoteBasis: 'total',
+      monthlyRent: '24000',
+      depositAsked: '72000',
+      brokerageFee: '0',
+      setupCost: '6000',
+      availableCash: '40000',
+    });
+    const scenarioCPersonalDay0 = calculateTotalUpfrontCash(scenarioC);
+    const scenarioCPersonalReserve = calculateWeek1Reserve(40000, scenarioCPersonalDay0);
+    expect(scenarioCPersonalDay0).toBe(34000);
+    expect(scenarioCPersonalReserve).toBe(6000);
+    expect(calculateDepositRatio(72000, 24000)).toBe(3);
+
+    // Extra grade boundary: zero reserve without above-norm deposit
+    expect(
+      evaluateQuoteGrade({
+        city: 'Kolkata',
+        accommodationType: 'PG / Hostel',
+        depositBenchmark: evaluateDepositBenchmark('Kolkata', 'PG / Hostel', 16000, 8000),
+        week1Reserve: 0,
+        perPersonRent: 8000,
+        localityRent: scenarioALoc,
+      }).grade
+    ).toBe('C');
   });
 });

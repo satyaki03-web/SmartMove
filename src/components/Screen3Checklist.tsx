@@ -62,7 +62,9 @@ export function Screen3Checklist({
         titleId="screen3-title"
         subtitle="Handle the essentials before you get the keys. The rest can wait."
         city={inputs.city}
+        locality={inputs.locality}
         accommodationType={inputs.accommodationType}
+        occupancy={inputs.occupancy}
         moveInDate={inputs.moveInDate}
       />
 
@@ -158,6 +160,9 @@ export function Screen3Checklist({
                         </span>
                         <span className="block text-[12px] sm:text-[13px] text-[var(--text-muted)] leading-relaxed">
                           {item.description}
+                          {item.id === 'written-receipt' && inputs.occupancy > 1
+                            ? ` List all ${inputs.occupancy} occupants and each person's deposit share.`
+                            : ''}
                         </span>
                       </span>
                     </span>

@@ -1,5 +1,6 @@
 import {
   HEALTHY_RESERVE_THRESHOLD,
+  MAX_CURRENCY_INPUT,
   MoveInputs,
   RECOVERY_DEFER_SETUP_CAP,
   RECOVERY_SPLIT_RATE,
@@ -57,27 +58,37 @@ export function validateMoveInputs(inputs: MoveInputs): FormValidationErrors {
   const rent = parseNonNegativeNumber(inputs.monthlyRent);
   if (!inputs.monthlyRent.trim() || !Number.isFinite(rent) || rent <= 0) {
     nextErrors.monthlyRent = 'Enter a monthly rent greater than ₹0 to calculate.';
+  } else if (rent > MAX_CURRENCY_INPUT) {
+    nextErrors.monthlyRent = 'Monthly rent cannot exceed ₹10,00,00,000.';
   }
 
   const deposit = parseNonNegativeNumber(inputs.depositAsked);
   if (!Number.isFinite(deposit) || deposit < 0) {
     nextErrors.depositAsked = 'Security deposit cannot be negative.';
+  } else if (deposit > MAX_CURRENCY_INPUT) {
+    nextErrors.depositAsked = 'Security deposit cannot exceed ₹10,00,00,000.';
   }
 
   const brokerage = parseNonNegativeNumber(inputs.brokerageFee);
   if (!Number.isFinite(brokerage) || brokerage < 0) {
     nextErrors.brokerageFee = 'Brokerage fee cannot be negative.';
+  } else if (brokerage > MAX_CURRENCY_INPUT) {
+    nextErrors.brokerageFee = 'Brokerage fee cannot exceed ₹10,00,00,000.';
   }
 
   const setup = parseNonNegativeNumber(inputs.setupCost);
   if (!Number.isFinite(setup) || setup < 0) {
     nextErrors.setupCost = 'Setup & shifting cost cannot be negative.';
+  } else if (setup > MAX_CURRENCY_INPUT) {
+    nextErrors.setupCost = 'Setup & shifting cost cannot exceed ₹10,00,00,000.';
   }
 
   const cash = parseNonNegativeNumber(inputs.availableCash);
   if (!inputs.availableCash.trim() || !Number.isFinite(cash) || cash <= 0) {
     nextErrors.availableCash =
       'Enter your total available move-in cash (greater than ₹0).';
+  } else if (cash > MAX_CURRENCY_INPUT) {
+    nextErrors.availableCash = 'Available move-in cash cannot exceed ₹10,00,00,000.';
   }
 
   return nextErrors;
@@ -100,20 +111,88 @@ export function extractNumericMoveValues(inputs: MoveInputs) {
 }
 
 /**
- * Calculates total Day-0 upfront cash required including optional surprise charges.
- * Formula: totalUpfront = deposit + rent + brokerage + setup + sum(surpriseCharges)
+ * Computes the active cost-splitting divisor for shared occupancy quotes.
+ * Formula: occupancy > 1 && quoteBasis === 'total' ? occupancy : 1
+ *
+ * @param inputs - Occupancy count and quote basis selection.
+ * @returns Integer divisor between 1 and 4.
+ */
+export function getShareDivisor(
+  inputs: Pick<MoveInputs, 'occupancy' | 'quoteBasis'>
+): number {
+  return inputs.occupancy > 1 && inputs.quoteBasis === 'total' ? inputs.occupancy : 1;
+}
+
+/**
+ * Divides a quoted amount by the occupancy share divisor, rounded to nearest rupee.
+ * Formula: divisor > 1 ? Math.round(amount / divisor) : amount
+ *
+ * @param amount - Full quoted amount in INR.
+ * @param divisor - Number of people splitting the quote.
+ * @returns Personal share amount in INR.
+ */
+export function divideByShare(amount: number, divisor: number): number {
+  return divisor > 1 ? Math.round(amount / divisor) : amount;
+}
+
+/**
+ * Extracts personal-share move-in values while keeping availableCash strictly personal.
+ * Formula: divides rent, deposit, brokerage, and setup by getShareDivisor(inputs).
+ *
+ * @param inputs - Raw MoveInputs form state.
+ * @returns Personal-share and full-quote numeric values plus active divisor.
+ */
+export function extractPersonalMoveValues(inputs: MoveInputs) {
+  const { rent, deposit, brokerage, setup, availableCash } =
+    extractNumericMoveValues(inputs);
+  const divisor = getShareDivisor(inputs);
+  return {
+    divisor,
+    rent: divideByShare(rent, divisor),
+    deposit: divideByShare(deposit, divisor),
+    brokerage: divideByShare(brokerage, divisor),
+    setup: divideByShare(setup, divisor),
+    availableCash,
+    fullRent: rent,
+    fullDeposit: deposit,
+    fullBrokerage: brokerage,
+    fullSetup: setup,
+  };
+}
+
+/**
+ * Calculates the full unsplit quoted Day-0 cash required including optional surprise charges.
+ * Formula: fullUpfront = deposit + rent + brokerage + setup + sum(surpriseCharges)
  *
  * @param inputs - Move-in form values.
  * @param surpriseCharges - Optional list of signing-day surprise charges.
- * @returns Total upfront cash in INR.
+ * @returns Full quoted upfront cash in INR.
  */
-export function calculateTotalUpfrontCash(
+export function calculateFullQuoteUpfrontCash(
   inputs: MoveInputs,
   surpriseCharges: SurpriseCharge[] = []
 ): number {
   const { rent, deposit, brokerage, setup } = extractNumericMoveValues(inputs);
   const surpriseTotal = surpriseCharges.reduce((sum, c) => sum + c.amount, 0);
   return rent + deposit + brokerage + setup + surpriseTotal;
+}
+
+/**
+ * Calculates personal Day-0 upfront cash required including optional surprise charges.
+ * Formula: totalUpfront = (rent + deposit + brokerage + setup + surprise) split by divisor
+ *
+ * @param inputs - Move-in form values.
+ * @param surpriseCharges - Optional list of signing-day surprise charges.
+ * @returns Personal Day-0 upfront cash in INR.
+ */
+export function calculateTotalUpfrontCash(
+  inputs: MoveInputs,
+  surpriseCharges: SurpriseCharge[] = []
+): number {
+  const { divisor, rent, deposit, brokerage, setup } = extractPersonalMoveValues(inputs);
+  const fullSurpriseTotal = surpriseCharges.reduce((sum, c) => sum + c.amount, 0);
+  const personalSurpriseTotal = divideByShare(fullSurpriseTotal, divisor);
+  return rent + deposit + brokerage + setup + personalSurpriseTotal;
 }
 
 /**
@@ -185,11 +264,12 @@ export function calculateRecoverySimulation(
     deferSetup: boolean;
   }
 ): RecoverySimulationResult {
-  const { rent, deposit, brokerage, setup, availableCash } =
-    extractNumericMoveValues(inputs);
+  const { divisor, rent, deposit, brokerage, setup, availableCash } =
+    extractPersonalMoveValues(inputs);
 
   const originalTotal = rent + deposit + brokerage + setup;
-  const surpriseTotal = surpriseCharges.reduce((sum, c) => sum + c.amount, 0);
+  const fullSurpriseTotal = surpriseCharges.reduce((sum, c) => sum + c.amount, 0);
+  const surpriseTotal = divideByShare(fullSurpriseTotal, divisor);
   const updatedTotal = originalTotal + surpriseTotal;
 
   const originalReserve = availableCash - originalTotal;

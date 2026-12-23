@@ -2,19 +2,48 @@ export type City = 'Kolkata' | 'Bengaluru' | 'Pune' | 'Mumbai' | 'Delhi NCR';
 
 export type AccommodationType = 'PG / Hostel' | 'Shared Flat';
 
+export type OccupancyCount = 1 | 2 | 3 | 4;
+
+export type QuoteBasis = 'individual' | 'total';
+
+export type DistanceBand = 'walking' | 'nearby' | 'farther';
+
+export type MealsOption = 'included' | 'excluded';
+
 export type ScreenStep = 1 | 2 | 3 | 4 | 5;
 
 export type ChargeRefundability = 'Non-Refundable' | 'Refundable';
 
 export interface MoveInputs {
   city: City;
+  locality: string;
+  distanceBand: DistanceBand;
+  mealsOption: MealsOption;
+  monthlyMealCost: string;
   accommodationType: AccommodationType;
+  occupancy: OccupancyCount;
+  quoteBasis: QuoteBasis;
   monthlyRent: string;
   depositAsked: string;
   brokerageFee: string;
   setupCost: string;
   availableCash: string;
   moveInDate: string;
+}
+
+export interface LocalityOption {
+  label: string;
+  shortName: string;
+  defaultDistance: DistanceBand;
+  rentRanges: Record<AccommodationType, { min: number; max: number }>;
+}
+
+export interface DistanceOption {
+  value: DistanceBand;
+  label: string;
+  sublabel: string;
+  commuteCost: number;
+  distanceHint: string;
 }
 
 export interface SurpriseCharge {
@@ -46,6 +75,7 @@ export const HIDDEN_FEES_CHECK_LEAD_DAYS = -2;
 export const DEFAULT_MOVE_IN_OFFSET_DAYS = 7;
 export const DEFAULT_SETUP_COST = '3000';
 export const DEFAULT_BROKERAGE_FEE = '0';
+export const DEFAULT_MONTHLY_MEAL_COST = '3000';
 
 export const RECOVERY_WAIVE_RATE = 0.5;
 export const RECOVERY_SPLIT_RATE = 0.5;
@@ -54,9 +84,239 @@ export const RECOVERY_DEFER_SETUP_CAP = 1500;
 export const MAX_CURRENCY_INPUT = 100000000;
 export const MAX_LABEL_LENGTH = 60;
 
+export const OCCUPANCY_OPTIONS: Array<{ value: OccupancyCount; label: string }> = [
+  { value: 1, label: 'Solo (1)' },
+  { value: 2, label: '2 People' },
+  { value: 3, label: '3 People' },
+  { value: 4, label: '4 People' },
+];
+
+export const DISTANCE_OPTIONS: DistanceOption[] = [
+  {
+    value: 'walking',
+    label: 'Walking (0–1 km)',
+    sublabel: '₹0/mo commute',
+    commuteCost: 0,
+    distanceHint: '0–1 km',
+  },
+  {
+    value: 'nearby',
+    label: 'Nearby (2–4 km)',
+    sublabel: '₹1,000/mo est.',
+    commuteCost: 1000,
+    distanceHint: '2–4 km',
+  },
+  {
+    value: 'farther',
+    label: 'Farther (4+ km)',
+    sublabel: '₹2,000/mo est.',
+    commuteCost: 2000,
+    distanceHint: '4+ km',
+  },
+];
+
+export const CITY_LOCALITIES: Record<City, LocalityOption[]> = {
+  Kolkata: [
+    {
+      label: 'Sector V (IT/College Hub)',
+      shortName: 'Sector V',
+      defaultDistance: 'walking',
+      rentRanges: {
+        'PG / Hostel': { min: 6000, max: 9500 },
+        'Shared Flat': { min: 8000, max: 14000 },
+      },
+    },
+    {
+      label: 'Karunamoyee / Sec II',
+      shortName: 'Karunamoyee',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 6000, max: 8000 },
+        'Shared Flat': { min: 7500, max: 12000 },
+      },
+    },
+    {
+      label: 'Kestopur / New Town',
+      shortName: 'Kestopur',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 3500, max: 7000 },
+        'Shared Flat': { min: 5000, max: 9500 },
+      },
+    },
+    {
+      label: 'Other Area',
+      shortName: 'Other Area',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 5000, max: 9000 },
+        'Shared Flat': { min: 7000, max: 13000 },
+      },
+    },
+  ],
+  Bengaluru: [
+    {
+      label: 'Koramangala / Indiranagar',
+      shortName: 'Koramangala / Indiranagar',
+      defaultDistance: 'walking',
+      rentRanges: {
+        'PG / Hostel': { min: 10000, max: 16000 },
+        'Shared Flat': { min: 14000, max: 24000 },
+      },
+    },
+    {
+      label: 'BTM / HSR Layout',
+      shortName: 'BTM / HSR Layout',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 8000, max: 13000 },
+        'Shared Flat': { min: 11000, max: 19000 },
+      },
+    },
+    {
+      label: 'Electronic City / Whitefield',
+      shortName: 'Electronic City / Whitefield',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 6500, max: 11500 },
+        'Shared Flat': { min: 9000, max: 16000 },
+      },
+    },
+    {
+      label: 'Other Area',
+      shortName: 'Other Area',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 7500, max: 13000 },
+        'Shared Flat': { min: 10000, max: 18000 },
+      },
+    },
+  ],
+  Pune: [
+    {
+      label: 'Hinjewadi / Viman Nagar',
+      shortName: 'Hinjewadi / Viman Nagar',
+      defaultDistance: 'walking',
+      rentRanges: {
+        'PG / Hostel': { min: 7500, max: 12500 },
+        'Shared Flat': { min: 10000, max: 17000 },
+      },
+    },
+    {
+      label: 'Wakad / Kharadi',
+      shortName: 'Wakad / Kharadi',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 6500, max: 11000 },
+        'Shared Flat': { min: 8500, max: 15000 },
+      },
+    },
+    {
+      label: 'Kothrud / Camp',
+      shortName: 'Kothrud / Camp',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 6000, max: 10500 },
+        'Shared Flat': { min: 8000, max: 14000 },
+      },
+    },
+    {
+      label: 'Other Area',
+      shortName: 'Other Area',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 6500, max: 11000 },
+        'Shared Flat': { min: 8500, max: 15000 },
+      },
+    },
+  ],
+  Mumbai: [
+    {
+      label: 'Andheri / Powai',
+      shortName: 'Andheri / Powai',
+      defaultDistance: 'walking',
+      rentRanges: {
+        'PG / Hostel': { min: 12000, max: 20000 },
+        'Shared Flat': { min: 17000, max: 30000 },
+      },
+    },
+    {
+      label: 'Bandra / Lower Parel',
+      shortName: 'Bandra / Lower Parel',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 15000, max: 26000 },
+        'Shared Flat': { min: 22000, max: 38000 },
+      },
+    },
+    {
+      label: 'Thane / Navi Mumbai',
+      shortName: 'Thane / Navi Mumbai',
+      defaultDistance: 'farther',
+      rentRanges: {
+        'PG / Hostel': { min: 7500, max: 13000 },
+        'Shared Flat': { min: 10000, max: 18000 },
+      },
+    },
+    {
+      label: 'Other Area',
+      shortName: 'Other Area',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 10000, max: 18000 },
+        'Shared Flat': { min: 14000, max: 25000 },
+      },
+    },
+  ],
+  'Delhi NCR': [
+    {
+      label: 'North/South Campus',
+      shortName: 'North/South Campus',
+      defaultDistance: 'walking',
+      rentRanges: {
+        'PG / Hostel': { min: 8500, max: 14500 },
+        'Shared Flat': { min: 11000, max: 19000 },
+      },
+    },
+    {
+      label: 'Gurugram / Cyber City',
+      shortName: 'Gurugram / Cyber City',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 9000, max: 15000 },
+        'Shared Flat': { min: 12000, max: 22000 },
+      },
+    },
+    {
+      label: 'Noida / Laxmi Nagar',
+      shortName: 'Noida / Laxmi Nagar',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 6000, max: 10500 },
+        'Shared Flat': { min: 7500, max: 14000 },
+      },
+    },
+    {
+      label: 'Other Area',
+      shortName: 'Other Area',
+      defaultDistance: 'nearby',
+      rentRanges: {
+        'PG / Hostel': { min: 7000, max: 12500 },
+        'Shared Flat': { min: 9500, max: 17000 },
+      },
+    },
+  ],
+};
+
 export const DEMO_SCENARIO_VALUES = {
   city: 'Bengaluru' as City,
+  locality: 'BTM / HSR Layout',
+  distanceBand: 'nearby' as DistanceBand,
+  mealsOption: 'included' as MealsOption,
+  monthlyMealCost: DEFAULT_MONTHLY_MEAL_COST,
   accommodationType: 'PG / Hostel' as AccommodationType,
+  occupancy: 1 as OccupancyCount,
+  quoteBasis: 'individual' as QuoteBasis,
   monthlyRent: '11000',
   depositAsked: '33000',
   brokerageFee: '5500',
@@ -181,13 +441,17 @@ export const DAY0_CHECKLIST_ITEMS: ChecklistItemDef[] = [
 
 export const PROTOTYPE_SCOPE_INCLUDED = [
   'Upfront fee breakdown (rent, deposit, brokerage & shifting costs)',
-  'City deposit benchmarking across Kolkata, Bengaluru, Pune, Mumbai & Delhi NCR',
+  'Solo & shared occupancy (1–4 people) personal Day-0 share calculator',
+  'Illustrative city & locality zone benchmarks + distance commute estimate',
+  'Optional meal-cost monthly burn check & objective Quote Grade (A / B / C)',
   'Date-based Day-0 checklist anchored to your planned move-in date',
   'Signing-day surprise-fee stress test & interactive budget recovery simulator',
 ];
 
 export const PROTOTYPE_SCOPE_OUT_OF_SCOPE = [
+  'Verified Grade A / B / C partner PG & shared-flat directory (excluded from MVP to keep quotes neutral and avoid unverified listings)',
   'PDF lease OCR scanner',
+  'Live GPS map routing & real-time PG listing prices',
   'Direct broadband / mover booking',
-  'Roommate expense splitting',
+  'Ongoing monthly roommate bill/expense splitting',
 ];

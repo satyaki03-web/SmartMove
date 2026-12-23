@@ -112,7 +112,7 @@ export default function PrototypeScopeModal({
 
           <div className="rounded-[20px] bg-[var(--bg-page)] border border-[var(--border)] p-4 space-y-2">
             <h3 className="font-display text-[14px] font-bold text-[var(--text)]">
-              Planned for Later / Out of Scope
+              Planned for Later / Out of Scope (V2)
             </h3>
             <ul className="space-y-1.5 text-[13px] text-[var(--text-muted)]">
               {PROTOTYPE_SCOPE_OUT_OF_SCOPE.map((item) => (

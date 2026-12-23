@@ -1,4 +1,4 @@
-import { AccommodationType, City } from '../data/constants';
+import { AccommodationType, City, OccupancyCount } from '../data/constants';
 import { formatReadableDate } from '../lib/checklist';
 import { MapPinIcon } from './Icons';
 
@@ -12,7 +12,9 @@ interface PageHeaderProps {
   titleId: string;
   subtitle: string;
   city: City;
+  locality?: string;
   accommodationType: AccommodationType;
+  occupancy?: OccupancyCount;
   moveInDate: string;
 }
 
@@ -26,9 +28,13 @@ export function PageHeader({
   titleId,
   subtitle,
   city,
+  locality,
   accommodationType,
+  occupancy = 1,
   moveInDate,
 }: PageHeaderProps) {
+  const showLocality = Boolean(locality && locality !== 'Other Area');
+
   return (
     <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
       <div className="space-y-2">
@@ -67,10 +73,15 @@ export function PageHeader({
       <div className="hidden sm:block self-start md:self-auto rounded-[18px] bg-[var(--bg-surface)] border border-[var(--border)] px-4 py-2.5 shadow-[var(--shadow-subtle)] shrink-0">
         <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[var(--text)]">
           <MapPinIcon className="w-4 h-4 text-[#B45309] shrink-0" />
-          <span>{city}</span>
+          <span>
+            {city}
+            {showLocality ? ` · ${locality}` : ''}
+          </span>
         </div>
         <p className="text-[12px] text-[var(--text-muted)] mt-0.5 tabular-nums">
-          {accommodationType} · {formatReadableDate(moveInDate)}
+          {accommodationType}
+          {occupancy > 1 ? ` (${occupancy}-sharing)` : ''} ·{' '}
+          {formatReadableDate(moveInDate)}
         </p>
       </div>
     </div>

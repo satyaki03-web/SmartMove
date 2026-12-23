@@ -115,8 +115,6 @@ npm run dev
 - Sample city deposit norms in `CITY_NORMS` are illustrative prototype benchmarks rather than live market feeds.
 - Excluded from MVP scope: PDF lease OCR scanning, direct broadband or mover booking integrations, and multi-roommate expense splitting.
 
-## 11. Team & License
-
-Built by **Team Vector Doom**: Satyaki Mukherjee, Shayan Saha, and Sayon Nath.
+## 11. License
 
 Released under the [MIT License](./LICENSE).

@@ -8,10 +8,12 @@ import {
   SurpriseCharge,
 } from '../data/constants';
 import {
+  calculateFullQuoteUpfrontCash,
   calculateTotalUpfrontCash,
   calculateWeek1Reserve,
+  divideByShare,
   evaluateReserveTone,
-  extractNumericMoveValues,
+  extractPersonalMoveValues,
 } from '../lib/calculations';
 import { formatINR } from '../lib/formatters';
 import {
@@ -48,14 +50,19 @@ export function Screen4SurpriseFee({
     useState<ChargeRefundability>('Non-Refundable');
   const [error, setError] = useState<string | null>(null);
 
-  const { availableCash } = extractNumericMoveValues(inputs);
+  const { divisor, availableCash } = extractPersonalMoveValues(inputs);
   const originalDay0Total = calculateTotalUpfrontCash(inputs);
+  const originalFullTotal = calculateFullQuoteUpfrontCash(inputs);
   const originalReserve = calculateWeek1Reserve(availableCash, originalDay0Total);
 
-  const addedTotal = surpriseCharges.reduce((sum, c) => sum + c.amount, 0);
+  const addedFullTotal = surpriseCharges.reduce((sum, c) => sum + c.amount, 0);
+  const addedPersonalTotal = divideByShare(addedFullTotal, divisor);
   const draftAmount = Number(amountInput.trim());
   const validDraftAmount =
-    amountInput.trim() !== '' && Number.isFinite(draftAmount) && draftAmount > 0
+    amountInput.trim() !== '' &&
+    Number.isFinite(draftAmount) &&
+    draftAmount > 0 &&
+    draftAmount <= MAX_CURRENCY_INPUT
       ? Math.round(draftAmount)
       : 0;
 
@@ -66,9 +73,12 @@ export function Screen4SurpriseFee({
 
   const draftContributes =
     validDraftAmount > 0 && (!chargeName.trim() || !isDuplicateLabel(chargeName));
-  const previewSurpriseTotal = addedTotal + (draftContributes ? validDraftAmount : 0);
-  const previewTotal = originalDay0Total + previewSurpriseTotal;
-  const previewReserve = originalReserve - previewSurpriseTotal;
+  const previewFullSurpriseTotal =
+    addedFullTotal + (draftContributes ? validDraftAmount : 0);
+  const previewPersonalSurpriseTotal = divideByShare(previewFullSurpriseTotal, divisor);
+  const previewTotal = originalDay0Total + previewPersonalSurpriseTotal;
+  const previewFullTotal = originalFullTotal + previewFullSurpriseTotal;
+  const previewReserve = originalReserve - previewPersonalSurpriseTotal;
   const previewTone = evaluateReserveTone(previewReserve);
 
   const handlePresetClick = (preset: (typeof SURPRISE_PRESETS)[number]) => {
@@ -97,6 +107,11 @@ export function Screen4SurpriseFee({
       return;
     }
 
+    if (parsedAmount > MAX_CURRENCY_INPUT) {
+      setError('Enter a surprise charge amount up to ₹10,00,00,000.');
+      return;
+    }
+
     if (isDuplicateLabel(trimmedName)) {
       setError(`"${trimmedName}" is already in your added surprise charges list.`);
       return;
@@ -119,7 +134,20 @@ export function Screen4SurpriseFee({
     if (surpriseCharges.length === 0) {
       const trimmedName = chargeName.trim();
       const parsedAmount = Number(amountInput.trim());
-      if (trimmedName && Number.isFinite(parsedAmount) && parsedAmount > 0) {
+      if (
+        trimmedName &&
+        Number.isFinite(parsedAmount) &&
+        parsedAmount > MAX_CURRENCY_INPUT
+      ) {
+        setError('Enter a surprise charge amount up to ₹10,00,00,000.');
+        return;
+      }
+      if (
+        trimmedName &&
+        Number.isFinite(parsedAmount) &&
+        parsedAmount > 0 &&
+        parsedAmount <= MAX_CURRENCY_INPUT
+      ) {
         onAddCharge({
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           label: trimmedName,
@@ -154,7 +182,9 @@ export function Screen4SurpriseFee({
         titleId="screen4-title"
         subtitle="Check how extra charges affect the cash you'll have left after move-in."
         city={inputs.city}
+        locality={inputs.locality}
         accommodationType={inputs.accommodationType}
+        occupancy={inputs.occupancy}
         moveInDate={inputs.moveInDate}
       />
 
@@ -374,7 +404,13 @@ export function Screen4SurpriseFee({
                     Added surprise charges ({surpriseCharges.length})
                   </span>
                   <span className="font-bold text-[var(--pastel-blush-text)] tabular-nums">
-                    {formatINR(addedTotal)}
+                    {formatINR(addedFullTotal)}
+                    {divisor > 1 && (
+                      <span className="font-medium text-[var(--text-muted)]">
+                        {' '}
+                        (Your share: {formatINR(addedPersonalTotal)})
+                      </span>
+                    )}
                   </span>
                 </div>
 
@@ -388,8 +424,11 @@ export function Screen4SurpriseFee({
                         <p className="text-[13px] font-semibold text-[var(--text)] truncate">
                           {item.label}
                         </p>
-                        <p className="text-[11px] text-[var(--text-muted)]">
+                        <p className="text-[11px] text-[var(--text-muted)] tabular-nums">
                           {item.refundability}
+                          {divisor > 1
+                            ? ` · Your share: ${formatINR(divideByShare(item.amount, divisor))}`
+                            : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -465,9 +504,10 @@ export function Screen4SurpriseFee({
           <LiveSummarySidebar
             inputs={inputs}
             overrideTotal={previewTotal}
+            fullTotalOverride={previewFullTotal}
             overrideReserve={previewReserve}
             subtitleText={
-              previewSurpriseTotal > 0
+              previewPersonalSurpriseTotal > 0
                 ? 'Original plan + surprise charges'
                 : 'Rent, deposit, brokerage and setup'
             }
@@ -494,7 +534,10 @@ export function Screen4SurpriseFee({
                     Surprise charges queued
                   </span>
                   <span className="font-semibold text-[var(--pastel-blush-text)] tabular-nums">
-                    +{formatINR(previewSurpriseTotal)}
+                    +{formatINR(previewPersonalSurpriseTotal)}
+                    {divisor > 1 && previewFullSurpriseTotal > 0
+                      ? ` (${formatINR(previewFullSurpriseTotal)} full)`
+                      : ''}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-2.5">
@@ -526,7 +569,7 @@ export function Screen4SurpriseFee({
               </div>
 
               <div className="rounded-[16px] bg-[var(--bg-page)] px-3.5 py-2.5 text-[12px] text-[var(--text-muted)]">
-                {previewSurpriseTotal > 0
+                {previewPersonalSurpriseTotal > 0
                   ? 'Proceed to Step 5 to simulate waiving, splitting, or deferring costs.'
                   : 'Pick a quick-fill preset or enter a custom fee on the left to test its impact.'}
               </div>

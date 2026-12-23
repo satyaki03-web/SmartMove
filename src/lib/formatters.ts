@@ -1,13 +1,16 @@
 import {
   AccommodationType,
+  CITY_LOCALITIES,
   City,
   DEFAULT_BROKERAGE_FEE,
+  DEFAULT_MONTHLY_MEAL_COST,
   DEFAULT_MOVE_IN_OFFSET_DAYS,
   DEFAULT_SETUP_COST,
   DEMO_SCENARIO_VALUES,
   MoveInputs,
   SurpriseCharge,
 } from '../data/constants';
+import { getLocalityOption } from './benchmarks';
 import { toLocalISODate } from './checklist';
 
 const inrFormatter = new Intl.NumberFormat('en-IN', {
@@ -51,9 +54,16 @@ export function formatMultiplier(ratio: number): string {
 export function createInitialInputs(): MoveInputs {
   const sevenDaysOut = new Date();
   sevenDaysOut.setDate(sevenDaysOut.getDate() + DEFAULT_MOVE_IN_OFFSET_DAYS);
+  const defaultLocality = CITY_LOCALITIES.Kolkata[0];
   return {
     city: 'Kolkata',
+    locality: defaultLocality.label,
+    distanceBand: defaultLocality.defaultDistance,
+    mealsOption: 'included',
+    monthlyMealCost: DEFAULT_MONTHLY_MEAL_COST,
     accommodationType: 'PG / Hostel',
+    occupancy: 1,
+    quoteBasis: 'individual',
     monthlyRent: '',
     depositAsked: '',
     brokerageFee: DEFAULT_BROKERAGE_FEE,
@@ -79,24 +89,33 @@ export function createDemoScenarioInputs(): MoveInputs {
 }
 
 /**
- * Generates a polite, firm pre-signing question message from city, type, and surprise fees.
- * Formula: interpolates city, type label, and formatted surprise fee sum/labels into message template
+ * Generates a polite, firm pre-signing question message from city, locality, type, occupancy, and surprise fees.
+ * Formula: interpolates locality/city, type label, and formatted surprise fee sum/labels into message template
  *
  * @param city - Selected Indian city.
  * @param accommodationType - Selected accommodation type.
  * @param charges - List of added signing-day surprise charges.
+ * @param occupancy - Selected group size (1–4).
+ * @param locality - Selected locality zone label.
  * @returns Ready-to-send message string for broker/landlord confirmation.
  */
 export function buildPreSigningScript(
   city: City,
   accommodationType: AccommodationType,
-  charges: SurpriseCharge[]
+  charges: SurpriseCharge[],
+  occupancy = 1,
+  locality = 'Other Area'
 ): string {
   const totalSurprise = charges.reduce((sum, c) => sum + c.amount, 0);
   const typeLabel = accommodationType === 'PG / Hostel' ? 'PG' : 'shared flat';
+  const sharingSuffix = occupancy > 1 ? ` (${occupancy}-sharing)` : '';
+  const hasSpecificLocality = Boolean(locality && locality !== 'Other Area');
+  const locationPhrase = hasSpecificLocality
+    ? `${getLocalityOption(city, locality).shortName} ${typeLabel}${sharingSuffix} in ${city}`
+    : `${city} ${typeLabel}${sharingSuffix}`;
 
   if (charges.length === 0) {
-    return `Hi, before I transfer the token for the ${city} ${typeLabel}, could you please confirm the exact deposit refund timeline and verify in writing that there are no additional move-in or maintenance charges? I want to finalize my full move-in budget cleanly today.`;
+    return `Hi, before I transfer the token for the ${locationPhrase}, could you please confirm the exact deposit refund timeline and verify in writing that there are no additional move-in or maintenance charges? I want to finalize my full move-in budget cleanly today.`;
   }
 
   const chargePhrase =
@@ -104,5 +123,5 @@ export function buildPreSigningScript(
       ? `${formatINR(charges[0].amount)} ${charges[0].label}`
       : `${formatINR(totalSurprise)} (${charges.map((c) => c.label).join(' + ')})`;
 
-  return `Hi, before I transfer the token for the ${city} ${typeLabel}, could you please verify in writing that the newly mentioned ${chargePhrase} is mandatory and clarify the exact deposit refund timeline? I want to finalize my full move-in budget cleanly today.`;
+  return `Hi, before I transfer the token for the ${locationPhrase}, could you please verify in writing that the newly mentioned ${chargePhrase} is mandatory and clarify the exact deposit refund timeline? I want to finalize my full move-in budget cleanly today.`;
 }

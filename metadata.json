@@ -1,6 +1,6 @@
 {
   "name": "SmartMove",
-  "description": "True-Cost Move Calculator · PG & Shared-Flat Edition by Team Vector Doom",
+  "description": "True-Cost Move Calculator · PG & Shared-Flat Edition",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

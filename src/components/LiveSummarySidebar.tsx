@@ -1,10 +1,11 @@
 import { MoveInputs, SurpriseCharge } from '../data/constants';
 import { evaluateDepositBenchmark } from '../lib/benchmarks';
 import {
+  calculateFullQuoteUpfrontCash,
   calculateTotalUpfrontCash,
   calculateWeek1Reserve,
   evaluateReserveTone,
-  extractNumericMoveValues,
+  extractPersonalMoveValues,
 } from '../lib/calculations';
 import { formatINR, formatMultiplier } from '../lib/formatters';
 import {
@@ -23,7 +24,9 @@ interface LiveSummarySidebarProps {
   showSubmitButton?: boolean;
   overrideTotal?: number;
   overrideReserve?: number;
+  fullTotalOverride?: number;
   subtitleText?: string;
+  compactDesktop?: boolean;
   children?: React.ReactNode;
 }
 
@@ -35,14 +38,26 @@ export function LiveSummarySidebar({
   showSubmitButton = false,
   overrideTotal,
   overrideReserve,
+  fullTotalOverride,
   subtitleText,
+  compactDesktop = false,
   children,
 }: LiveSummarySidebarProps) {
-  const { rent, deposit, brokerage, setup, availableCash } =
-    extractNumericMoveValues(inputs);
+  const {
+    divisor,
+    rent,
+    deposit,
+    brokerage,
+    setup,
+    availableCash,
+    fullRent,
+    fullDeposit,
+  } = extractPersonalMoveValues(inputs);
 
   const computedTotal = calculateTotalUpfrontCash(inputs, surpriseCharges);
   const displayTotal = overrideTotal ?? computedTotal;
+  const computedFullTotal = calculateFullQuoteUpfrontCash(inputs, surpriseCharges);
+  const displayFullTotal = fullTotalOverride ?? computedFullTotal;
   const computedReserve = calculateWeek1Reserve(availableCash, displayTotal);
   const displayReserve = overrideReserve ?? computedReserve;
   const reserveTone = evaluateReserveTone(displayReserve);
@@ -50,8 +65,8 @@ export function LiveSummarySidebar({
   const benchmark = evaluateDepositBenchmark(
     inputs.city,
     inputs.accommodationType,
-    deposit,
-    rent
+    fullDeposit,
+    fullRent
   );
 
   const normRatioPct = Math.min(
@@ -61,12 +76,22 @@ export function LiveSummarySidebar({
       : 100
   );
 
+  const fullQuoteLabel =
+    inputs.accommodationType === 'Shared Flat' ? 'Full flat total' : 'Full quote total';
+
   return (
-    <aside className="space-y-4 lg:h-full lg:flex lg:flex-col" aria-live="polite">
+    <aside
+      className={`space-y-4 ${compactDesktop ? '' : 'lg:h-full lg:flex lg:flex-col'}`}
+      aria-live="polite"
+    >
       {/* Jet Black Hero Summary Card */}
       <div
         className={`hero-card rounded-3xl md:rounded-[26px] p-5 md:p-6 space-y-4 md:space-y-5 ${
-          showDetailedLedger ? 'lg:flex-1 lg:flex lg:flex-col lg:justify-between' : ''
+          compactDesktop
+            ? 'lg:p-6 lg:space-y-4'
+            : showDetailedLedger
+              ? 'lg:flex-1 lg:flex lg:flex-col lg:justify-between'
+              : ''
         }`}
       >
         <div className="flex items-center justify-between gap-3">
@@ -86,13 +111,21 @@ export function LiveSummarySidebar({
         </div>
 
         <div className="border-t border-white/10 pt-4 space-y-1">
-          <p className="text-[12px] font-medium text-white/70">True Day-0 Cash Needed</p>
+          <p className="text-[12px] font-medium text-white/70">
+            {divisor > 1 ? 'Your True Day-0 Cash Needed' : 'True Day-0 Cash Needed'}
+          </p>
           <p className="font-display text-[36px] sm:text-[42px] leading-tight font-extrabold text-white tabular-nums">
             {formatINR(displayTotal)}
           </p>
-          <p className="text-[12px] text-white/60">
-            {subtitleText ?? 'Rent, deposit, brokerage and setup'}
-          </p>
+          {divisor > 1 ? (
+            <p className="text-[12px] text-white/65 tabular-nums">
+              Your 1/{divisor} share · {fullQuoteLabel}: {formatINR(displayFullTotal)}
+            </p>
+          ) : (
+            <p className="text-[12px] text-white/60">
+              {subtitleText ?? 'Rent, deposit, brokerage and setup'}
+            </p>
+          )}
         </div>
 
         {showDetailedLedger && (
@@ -148,7 +181,9 @@ export function LiveSummarySidebar({
         {showSubmitButton && (
           <button
             type="submit"
-            className="hidden md:flex w-full min-h-[48px] rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-page)] text-[var(--primary)] font-bold text-[14px] px-5 py-3 items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pastel-lime)]"
+            className={`hidden md:flex ${
+              compactDesktop ? 'lg:hidden' : ''
+            } w-full min-h-[48px] rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-page)] text-[var(--primary)] font-bold text-[14px] px-5 py-3 items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pastel-lime)]`}
           >
             Calculate True Move-In Cost
           </button>

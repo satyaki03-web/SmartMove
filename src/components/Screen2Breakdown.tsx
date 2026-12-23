@@ -1,12 +1,24 @@
 import { MoveInputs } from '../data/constants';
-import { evaluateDepositBenchmark } from '../lib/benchmarks';
-import { calculateTotalUpfrontCash, extractNumericMoveValues } from '../lib/calculations';
+import {
+  evaluateDepositBenchmark,
+  evaluateLocalityRent,
+  evaluateQuoteGrade,
+  getDistanceOption,
+  getMonthlyMealCost,
+} from '../lib/benchmarks';
+import {
+  calculateFullQuoteUpfrontCash,
+  calculateTotalUpfrontCash,
+  calculateWeek1Reserve,
+  extractPersonalMoveValues,
+} from '../lib/calculations';
 import { formatINR } from '../lib/formatters';
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
   HouseOutlineIcon,
   LockIcon,
+  MapPinIcon,
   ReceiptIcon,
   ShieldCheckIcon,
   WarningIcon,
@@ -21,15 +33,51 @@ interface Screen2BreakdownProps {
 }
 
 export function Screen2Breakdown({ inputs, onBack, onNext }: Screen2BreakdownProps) {
-  const { rent, deposit, brokerage, setup } = extractNumericMoveValues(inputs);
+  const {
+    divisor,
+    rent,
+    deposit,
+    brokerage,
+    setup,
+    availableCash,
+    fullRent,
+    fullDeposit,
+  } = extractPersonalMoveValues(inputs);
   const trueDay0Total = calculateTotalUpfrontCash(inputs);
+  const fullQuoteTotal = calculateFullQuoteUpfrontCash(inputs);
+  const week1Reserve = calculateWeek1Reserve(availableCash, trueDay0Total);
 
-  const { ratio, norm, isAboveNorm, statusLabel } = evaluateDepositBenchmark(
+  const depositBenchmark = evaluateDepositBenchmark(
     inputs.city,
     inputs.accommodationType,
-    deposit,
+    fullDeposit,
+    fullRent
+  );
+  const { ratio, norm, isAboveNorm, statusLabel } = depositBenchmark;
+
+  const localityRentCheck = evaluateLocalityRent(
+    inputs.city,
+    inputs.locality,
+    inputs.accommodationType,
     rent
   );
+  const quoteGrade = evaluateQuoteGrade({
+    city: inputs.city,
+    accommodationType: inputs.accommodationType,
+    depositBenchmark,
+    week1Reserve,
+    perPersonRent: rent,
+    localityRent: localityRentCheck,
+  });
+  const distanceOption = getDistanceOption(inputs.distanceBand);
+  const mealCost = getMonthlyMealCost(inputs.mealsOption, inputs.monthlyMealCost);
+  const effectiveMonthlyCost = rent + distanceOption.commuteCost + mealCost;
+  const hasSpecificLocality = Boolean(
+    inputs.locality && inputs.locality !== 'Other Area'
+  );
+  const heroSubtitle = hasSpecificLocality
+    ? `${inputs.city} · ${inputs.locality} · ${inputs.accommodationType}`
+    : `${inputs.city} · ${inputs.accommodationType}`;
 
   const typePlural = inputs.accommodationType === 'PG / Hostel' ? 'PGs' : 'shared flats';
 
@@ -83,12 +131,41 @@ export function Screen2Breakdown({ inputs, onBack, onNext }: Screen2BreakdownPro
         titleId="screen2-title"
         subtitle="See where your money goes and what you'll have left for your first week."
         city={inputs.city}
+        locality={inputs.locality}
         accommodationType={inputs.accommodationType}
+        occupancy={inputs.occupancy}
         moveInDate={inputs.moveInDate}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start lg:items-stretch">
         <div className="lg:col-span-7 space-y-5 order-2 lg:order-1">
+          {/* Live SmartMove Quote Grade Strip */}
+          <div
+            role="status"
+            className="surface-card rounded-[22px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3.5"
+          >
+            <span
+              className={`self-start sm:self-auto shrink-0 rounded-full px-3.5 py-1.5 font-display text-[13px] font-extrabold tracking-tight whitespace-nowrap ${
+                quoteGrade.grade === 'A'
+                  ? 'bg-[#D9FF66] text-[#141416]'
+                  : quoteGrade.grade === 'B'
+                    ? 'bg-[#FEF3A2] text-[#141416]'
+                    : 'bg-[#FFD6E0] text-[#881337]'
+              }`}
+            >
+              Grade {quoteGrade.grade}
+            </span>
+
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-display text-[15px] font-bold text-[var(--text)] leading-snug">
+                {quoteGrade.title}
+              </p>
+              <p className="text-[12.5px] sm:text-[13px] text-[var(--text-muted)] leading-relaxed tabular-nums">
+                {quoteGrade.explanation}
+              </p>
+            </div>
+          </div>
+
           {/* Where the money goes: Donut + Pastel Icon Rows */}
           <div className="surface-card rounded-[28px] md:rounded-[26px] p-5 sm:p-7 space-y-5">
             <div className="space-y-1">
@@ -98,6 +175,15 @@ export function Screen2Breakdown({ inputs, onBack, onNext }: Screen2BreakdownPro
               <p className="text-[13px] text-[var(--text-muted)] tabular-nums">
                 The deposit accounts for about {depositSharePct}% of your upfront costs.
               </p>
+              {divisor > 1 && (
+                <p className="text-[12px] font-medium text-[var(--text-muted)] tabular-nums">
+                  Your 1/{divisor} share ·{' '}
+                  {inputs.accommodationType === 'Shared Flat'
+                    ? 'Full flat total'
+                    : 'Full quote total'}
+                  : {formatINR(fullQuoteTotal)}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-6">
@@ -248,6 +334,63 @@ export function Screen2Breakdown({ inputs, onBack, onNext }: Screen2BreakdownPro
             </div>
           )}
 
+          {/* Compact Locality & Commute Reality Card */}
+          <div className="surface-card rounded-[22px] p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-[var(--pastel-lavender-soft)] flex items-center justify-center shrink-0">
+                  <MapPinIcon className="w-4 h-4 text-[var(--pastel-lavender-text)]" />
+                </div>
+                <h3 className="font-display text-[15px] font-bold text-[var(--text)]">
+                  Locality &amp; commute reality
+                </h3>
+              </div>
+
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  localityRentCheck.status === 'above'
+                    ? 'bg-[var(--pastel-blush)] text-[var(--pastel-blush-text)]'
+                    : localityRentCheck.status === 'upper' ||
+                        localityRentCheck.status === 'below'
+                      ? 'bg-[var(--pastel-butter)] text-[var(--pastel-butter-text)]'
+                      : 'bg-[var(--pastel-lime)] text-[var(--pastel-lime-text)]'
+                }`}
+              >
+                {localityRentCheck.badgeLabel}
+              </span>
+            </div>
+
+            <p className="text-[13px] text-[var(--text)] leading-relaxed tabular-nums">
+              {localityRentCheck.summaryText}
+            </p>
+
+            <div className="rounded-[16px] bg-[var(--bg-page)] px-4 py-3 space-y-1.5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[13px] font-semibold text-[var(--text)]">
+                  Effective monthly cost
+                </p>
+                <span className="font-display text-[16px] font-extrabold text-[var(--text)] tabular-nums shrink-0">
+                  {formatINR(effectiveMonthlyCost)}/mo
+                </span>
+              </div>
+              <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed tabular-nums">
+                {formatINR(rent)} rent + {formatINR(distanceOption.commuteCost)} commute +{' '}
+                {inputs.mealsOption === 'included'
+                  ? '₹0 meals (included)'
+                  : `${formatINR(mealCost)} food`}{' '}
+                = {formatINR(effectiveMonthlyCost)}/mo
+              </p>
+            </div>
+
+            {distanceOption.commuteCost > 0 && (
+              <p className="text-[12px] text-[var(--text-muted)] leading-relaxed tabular-nums">
+                Staying {distanceOption.distanceHint} away adds ~
+                {formatINR(distanceOption.commuteCost)}/mo in daily auto/Metro fare—factor
+                this in when comparing against a walking-distance option.
+              </p>
+            )}
+          </div>
+
           {/* Action Pill Buttons */}
           <div className="flex items-center gap-2 sm:gap-3 pt-1">
             <button
@@ -277,7 +420,7 @@ export function Screen2Breakdown({ inputs, onBack, onNext }: Screen2BreakdownPro
           <LiveSummarySidebar
             inputs={inputs}
             title="True cost summary"
-            subtitleText={`${inputs.city} · ${inputs.accommodationType}`}
+            subtitleText={heroSubtitle}
           >
             <div className="hidden lg:flex lg:flex-col lg:flex-1 lg:justify-between surface-card p-5 space-y-4">
               <div className="space-y-1">

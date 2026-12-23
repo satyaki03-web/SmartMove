@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { MoveInputs, SurpriseCharge } from '../data/constants';
 import {
+  calculateFullQuoteUpfrontCash,
   calculateRecoverySimulation,
   calculateShortfallAmount,
   evaluateReserveTone,
@@ -60,8 +61,21 @@ export function Screen5Recovery({
   const deltaVsOriginal = simulatedReserve - originalReserve;
 
   const scriptMessage = useMemo(
-    () => buildPreSigningScript(inputs.city, inputs.accommodationType, surpriseCharges),
-    [inputs.city, inputs.accommodationType, surpriseCharges]
+    () =>
+      buildPreSigningScript(
+        inputs.city,
+        inputs.accommodationType,
+        surpriseCharges,
+        inputs.occupancy,
+        inputs.locality
+      ),
+    [
+      inputs.city,
+      inputs.accommodationType,
+      surpriseCharges,
+      inputs.occupancy,
+      inputs.locality,
+    ]
   );
 
   const handleCopyMessage = async () => {
@@ -97,7 +111,9 @@ export function Screen5Recovery({
         titleId="screen5-title"
         subtitle="Choose what to negotiate or delay, then confirm the terms in writing."
         city={inputs.city}
+        locality={inputs.locality}
         accommodationType={inputs.accommodationType}
+        occupancy={inputs.occupancy}
         moveInDate={inputs.moveInDate}
       />
 
@@ -224,6 +240,7 @@ export function Screen5Recovery({
           <LiveSummarySidebar
             inputs={inputs}
             overrideTotal={updatedTotal - totalRecovered}
+            fullTotalOverride={calculateFullQuoteUpfrontCash(inputs, surpriseCharges)}
             overrideReserve={simulatedReserve}
             subtitleText={
               totalRecovered > 0

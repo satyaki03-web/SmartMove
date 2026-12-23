@@ -112,25 +112,6 @@ export function CloseIcon(props: IconProps) {
   );
 }
 
-export function MoreVerticalIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <circle cx="12" cy="5.5" r="1" fill="currentColor" />
-      <circle cx="12" cy="12" r="1" fill="currentColor" />
-      <circle cx="12" cy="18.5" r="1" fill="currentColor" />
-    </svg>
-  );
-}
-
 export function MapPinIcon(props: IconProps) {
   return (
     <svg
@@ -202,25 +183,6 @@ export function ReceiptIcon(props: IconProps) {
       <path d="M5 3v18l2.5-1.5L10 21l2-1.5L14 21l2.5-1.5L19 21V3l-2.5 1.5L14 3l-2 1.5L10 3 7.5 4.5 5 3Z" />
       <path d="M8.5 9h7" />
       <path d="M8.5 13h7" />
-    </svg>
-  );
-}
-
-export function WalletIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <rect x="3" y="6" width="18" height="13" rx="2" />
-      <path d="M3 10h18" />
-      <path d="M16 14h2" />
     </svg>
   );
 }

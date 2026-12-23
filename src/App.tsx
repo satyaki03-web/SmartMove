@@ -7,7 +7,7 @@ import { Screen3Checklist } from './components/Screen3Checklist';
 import { Screen4SurpriseFee } from './components/Screen4SurpriseFee';
 import { Screen5Recovery } from './components/Screen5Recovery';
 import { MoveInputs, ScreenStep, SurpriseCharge } from './data/constants';
-import { parseNonNegativeNumber } from './lib/calculations';
+import { validateMoveInputs } from './lib/calculations';
 import { createDemoScenarioInputs, createInitialInputs } from './lib/formatters';
 
 const PrototypeScopeModal = lazy(() => import('./components/PrototypeScopeModal'));
@@ -28,13 +28,9 @@ export default function App() {
   };
 
   const handleSelectStepFromStepper = (step: ScreenStep) => {
-    if (step > 1) {
-      const rent = parseNonNegativeNumber(inputs.monthlyRent);
-      const cash = parseNonNegativeNumber(inputs.availableCash);
-      if (!Number.isFinite(rent) || rent <= 0 || !Number.isFinite(cash) || cash <= 0) {
-        setCurrentStep(1);
-        return;
-      }
+    if (step > 1 && Object.keys(validateMoveInputs(inputs)).length > 0) {
+      setCurrentStep(1);
+      return;
     }
     setCurrentStep(step);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -139,7 +135,7 @@ export default function App() {
         )}
       </main>
 
-      <Footer />
+      <Footer onOpenScope={() => setIsScopeOpen(true)} />
 
       {isScopeOpen && (
         <Suspense fallback={null}>
