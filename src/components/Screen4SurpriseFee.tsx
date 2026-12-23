@@ -209,7 +209,7 @@ export function Screen4SurpriseFee({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start lg:items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start lg:items-start">
         <div className="lg:col-span-7 space-y-4 order-2 lg:order-1">
           <div className="surface-card rounded-[28px] md:rounded-[26px] p-5 sm:p-7 space-y-5">
             <div className="space-y-1">
@@ -500,19 +500,20 @@ export function Screen4SurpriseFee({
           </div>
         </div>
 
-        <div className="lg:col-span-5 order-1 lg:order-2 lg:flex lg:flex-col">
+        <div className="lg:col-span-5 order-1 lg:order-2 lg:self-start lg:sticky lg:top-6 lg:h-auto lg:space-y-4">
           <LiveSummarySidebar
             inputs={inputs}
             overrideTotal={previewTotal}
             fullTotalOverride={previewFullTotal}
             overrideReserve={previewReserve}
+            compactDesktop
             subtitleText={
               previewPersonalSurpriseTotal > 0
                 ? 'Original plan + surprise charges'
                 : 'Rent, deposit, brokerage and setup'
             }
           >
-            <div className="hidden lg:flex lg:flex-col lg:flex-1 lg:justify-between surface-card p-5 space-y-4">
+            <div className="hidden lg:block surface-card p-6 space-y-5">
               <div className="space-y-1">
                 <h3 className="font-display text-[15px] font-bold text-[var(--text)]">
                   Fee impact ledger
@@ -568,7 +569,7 @@ export function Screen4SurpriseFee({
                 </div>
               </div>
 
-              <div className="rounded-[16px] bg-[var(--bg-page)] px-3.5 py-2.5 text-[12px] text-[var(--text-muted)]">
+              <div className="rounded-[16px] bg-[var(--bg-page)] px-3.5 py-2.5 mt-4 text-[12px] text-[var(--text-muted)]">
                 {previewPersonalSurpriseTotal > 0
                   ? 'Proceed to Step 5 to simulate waiving, splitting, or deferring costs.'
                   : 'Pick a quick-fill preset or enter a custom fee on the left to test its impact.'}
