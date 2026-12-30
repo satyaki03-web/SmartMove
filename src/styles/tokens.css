@@ -7,6 +7,9 @@
   --primary: #0b0b0e;
   --primary-hover: #1c1c22;
   --text-on-primary: #ffffff;
+  --hero-bg: #0b0b0e;
+  --hero-border: #0b0b0e;
+  --hero-text: #ffffff;
   --text: #0b0b0e;
   --text-muted: #6b7280;
   --pastel-lime: #d9ff66;
@@ -20,10 +23,36 @@
   --pastel-blush: #ffd6e0;
   --pastel-blush-soft: #fff1f4;
   --pastel-blush-text: #881337;
-  --shadow-card: 0 1px 3px rgba(11, 11, 14, 0.04), 0 1px 2px rgba(11, 11, 14, 0.02);
-  --shadow-subtle: 0 1px 2px rgba(11, 11, 14, 0.05);
+  --shadow-card: 0 4px 18px rgba(11, 11, 14, 0.05), 0 1px 3px rgba(11, 11, 14, 0.03);
+  --shadow-subtle: 0 2px 8px rgba(11, 11, 14, 0.04), 0 1px 2px rgba(11, 11, 14, 0.03);
   --font-display:
     'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color-scheme: light;
+}
+
+html.dark {
+  --bg-page: #0b0b0e;
+  --bg-surface: #151519;
+  --bg-muted: #1e1e24;
+  --border: #26262e;
+  --border-strong: #3a3a46;
+  --primary: #f4f4f6;
+  --primary-hover: #e4e4ea;
+  --text-on-primary: #0b0b0e;
+  --hero-bg: #151519;
+  --hero-border: #26262e;
+  --hero-text: #f4f4f6;
+  --text: #f4f4f6;
+  --text-muted: #a1a1aa;
+  --pastel-lime-text: #0b0b0e;
+  --pastel-lavender-soft: #221f30;
+  --pastel-lavender-text: #0b0b0e;
+  --pastel-butter-tint: #241e0b;
+  --pastel-butter-text: #0b0b0e;
+  --pastel-blush-soft: #2a1419;
+  --pastel-blush-text: #0b0b0e;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
 }

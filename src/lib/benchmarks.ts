@@ -10,6 +10,8 @@ import {
   HEALTHY_RESERVE_THRESHOLD,
   LocalityOption,
   MAX_CURRENCY_INPUT,
+  MEAL_QUALITY_OPTIONS,
+  MealQualityGrade,
   MealsOption,
 } from '../data/constants';
 import { calculateDepositRatio, parseNonNegativeNumber } from './calculations';
@@ -34,14 +36,21 @@ export interface LocalityRentEvaluation {
 
 export type QuoteGradeLetter = 'A' | 'B' | 'C';
 
+export interface QuoteGradeTrigger {
+  label: string;
+  detail: string;
+  status: 'ok' | 'warn' | 'risk';
+}
+
 export interface QuoteGradeResult {
   grade: QuoteGradeLetter;
   title: string;
   explanation: string;
+  triggers: QuoteGradeTrigger[];
 }
 
 /**
- * Retrieves the sample deposit norm range for a given city and accommodation type.
+ * Retrieves the illustrative deposit norm range for a given city and accommodation type.
  * Formula: lookup CITY_NORMS[city][accommodationType]
  *
  * @param city - Selected Indian city.
@@ -117,22 +126,33 @@ export function getDistanceOption(distanceBand: DistanceBand): DistanceOption {
 }
 
 /**
- * Extracts non-negative monthly meal cost when meals are not included in rent.
- * Formula: mealsOption === 'excluded' ? max(0, parseNonNegativeNumber(monthlyMealCost) || 0) : 0
+ * Resolves the self-assessed meal quality metadata for a given grade letter.
+ *
+ * @param grade - Meal quality grade ('A' | 'B' | 'C' | 'D').
+ * @returns Meal quality option metadata with label and suggested monthly extra food cost.
+ */
+export function getMealQualityOption(grade: MealQualityGrade) {
+  return (
+    MEAL_QUALITY_OPTIONS.find((item) => item.grade === grade) ?? MEAL_QUALITY_OPTIONS[0]
+  );
+}
+
+/**
+ * Extracts non-negative monthly meal or extra outside-food cost for Effective Monthly Burn.
+ * Formula: mealsOption === 'excluded' ? clamp(monthlyMealCost) : clamp(includedExtraFoodCost)
  *
  * @param mealsOption - Whether meals are included in rent or excluded.
- * @param monthlyMealCost - Raw numeric string for estimated monthly food/mess cost.
- * @returns Monthly meal cost in INR.
+ * @param monthlyMealCost - Raw numeric string for estimated monthly food/mess cost when excluded.
+ * @param includedExtraFoodCost - Raw numeric string for extra outside-food budget when meals are included.
+ * @returns Monthly food cost in INR (strictly for Effective Monthly Burn).
  */
 export function getMonthlyMealCost(
   mealsOption: MealsOption,
-  monthlyMealCost: string
+  monthlyMealCost: string,
+  includedExtraFoodCost = '0'
 ): number {
-  if (mealsOption === 'included') return 0;
-  return Math.min(
-    MAX_CURRENCY_INPUT,
-    Math.max(0, parseNonNegativeNumber(monthlyMealCost) || 0)
-  );
+  const raw = mealsOption === 'included' ? includedExtraFoodCost : monthlyMealCost;
+  return Math.min(MAX_CURRENCY_INPUT, Math.max(0, parseNonNegativeNumber(raw) || 0));
 }
 
 /**
@@ -210,7 +230,7 @@ export function evaluateLocalityRent(
  * Evaluates a live deterministic SmartMove Quote Grade (A / B / C) from deposit, reserve, and locality rent.
  *
  * @param params - City, accommodation type, deposit benchmark, Week-1 reserve, per-person rent, and locality rent evaluation.
- * @returns QuoteGradeResult with grade letter, status title, and trigger-specific explanation.
+ * @returns QuoteGradeResult with grade letter, status title, trigger-specific explanation, and structured condition triggers.
  */
 export function evaluateQuoteGrade({
   city,
@@ -231,6 +251,35 @@ export function evaluateQuoteGrade({
   const isOtherArea = localityRent.localityOption.label === 'Other Area';
   const rentExceedsLocalityBand = !isOtherArea && perPersonRent > localityRent.range.max;
 
+  const triggers: QuoteGradeTrigger[] = [
+    {
+      label: 'Deposit multiple',
+      detail: `${formatMultiplier(ratio)} vs. ${city} ${accommodationType} norm (${norm.label}) — ${isAboveNorm ? 'Exceeds norm' : 'Within norm'}`,
+      status: isAboveNorm
+        ? week1Reserve < HEALTHY_RESERVE_THRESHOLD
+          ? 'risk'
+          : 'warn'
+        : 'ok',
+    },
+    {
+      label: 'Locality rent band',
+      detail: isOtherArea
+        ? `${formatINR(perPersonRent)}/mo (Other Area — general ${city} benchmark)`
+        : `${formatINR(perPersonRent)}/mo vs. ${localityRent.localityOption.shortName} (${formatINR(localityRent.range.min)}–${formatINR(localityRent.range.max)}) — ${rentExceedsLocalityBand ? 'Above locality range' : 'Within range'}`,
+      status: rentExceedsLocalityBand ? 'warn' : 'ok',
+    },
+    {
+      label: 'Week-1 reserve',
+      detail: `${formatINR(week1Reserve)} vs. ${formatINR(HEALTHY_RESERVE_THRESHOLD)} comfort mark — ${week1Reserve <= 0 ? 'Zero / shortfall (triggers Grade C)' : week1Reserve < HEALTHY_RESERVE_THRESHOLD ? 'Below ₹4,000 threshold' : 'Healthy (≥ ₹4,000)'}`,
+      status:
+        week1Reserve <= 0
+          ? 'risk'
+          : week1Reserve < HEALTHY_RESERVE_THRESHOLD
+            ? 'warn'
+            : 'ok',
+    },
+  ];
+
   if (week1Reserve <= 0 || (isAboveNorm && week1Reserve < HEALTHY_RESERVE_THRESHOLD)) {
     let explanation: string;
     if (isAboveNorm && week1Reserve <= 0) {
@@ -245,6 +294,7 @@ export function evaluateQuoteGrade({
       grade: 'C',
       title: 'High Risk — Pause Token',
       explanation,
+      triggers,
     };
   }
 
@@ -260,6 +310,7 @@ export function evaluateQuoteGrade({
       grade: 'A',
       title: 'Safe to Proceed',
       explanation: `${formatMultiplier(ratio)} deposit is within ${city} norm, rent fits ${areaText}, and your ${formatINR(week1Reserve)} Week-1 reserve is healthy.`,
+      triggers,
     };
   }
 
@@ -276,5 +327,6 @@ export function evaluateQuoteGrade({
     grade: 'B',
     title: 'Verify First',
     explanation,
+    triggers,
   };
 }

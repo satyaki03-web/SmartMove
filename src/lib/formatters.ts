@@ -3,10 +3,10 @@ import {
   CITY_LOCALITIES,
   City,
   DEFAULT_BROKERAGE_FEE,
+  DEFAULT_INCLUDED_EXTRA_FOOD_COST,
   DEFAULT_MONTHLY_MEAL_COST,
   DEFAULT_MOVE_IN_OFFSET_DAYS,
   DEFAULT_SETUP_COST,
-  DEMO_SCENARIO_VALUES,
   MoveInputs,
   SurpriseCharge,
 } from '../data/constants';
@@ -60,6 +60,8 @@ export function createInitialInputs(): MoveInputs {
     locality: defaultLocality.label,
     distanceBand: defaultLocality.defaultDistance,
     mealsOption: 'included',
+    mealQualityGrade: 'A',
+    includedExtraFoodCost: DEFAULT_INCLUDED_EXTRA_FOOD_COST,
     monthlyMealCost: DEFAULT_MONTHLY_MEAL_COST,
     accommodationType: 'PG / Hostel',
     occupancy: 1,
@@ -69,21 +71,6 @@ export function createInitialInputs(): MoveInputs {
     brokerageFee: DEFAULT_BROKERAGE_FEE,
     setupCost: DEFAULT_SETUP_COST,
     availableCash: '',
-    moveInDate: toLocalISODate(sevenDaysOut),
-  };
-}
-
-/**
- * Creates the pre-filled Bengaluru PG sample scenario anchored 7 days from today.
- * Formula: returns DEMO_SCENARIO_VALUES with moveInDate = today + 7 days
- *
- * @returns Sample MoveInputs object for demo walkthroughs.
- */
-export function createDemoScenarioInputs(): MoveInputs {
-  const sevenDaysOut = new Date();
-  sevenDaysOut.setDate(sevenDaysOut.getDate() + DEFAULT_MOVE_IN_OFFSET_DAYS);
-  return {
-    ...DEMO_SCENARIO_VALUES,
     moveInDate: toLocalISODate(sevenDaysOut),
   };
 }

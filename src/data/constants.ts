@@ -10,6 +10,8 @@ export type DistanceBand = 'walking' | 'nearby' | 'farther';
 
 export type MealsOption = 'included' | 'excluded';
 
+export type MealQualityGrade = 'A' | 'B' | 'C' | 'D';
+
 export type ScreenStep = 1 | 2 | 3 | 4 | 5;
 
 export type ChargeRefundability = 'Non-Refundable' | 'Refundable';
@@ -19,6 +21,8 @@ export interface MoveInputs {
   locality: string;
   distanceBand: DistanceBand;
   mealsOption: MealsOption;
+  mealQualityGrade: MealQualityGrade;
+  includedExtraFoodCost: string;
   monthlyMealCost: string;
   accommodationType: AccommodationType;
   occupancy: OccupancyCount;
@@ -73,9 +77,10 @@ export const BROADBAND_LEAD_DAYS = -5;
 export const LOCKIN_CHECK_LEAD_DAYS = -3;
 export const HIDDEN_FEES_CHECK_LEAD_DAYS = -2;
 export const DEFAULT_MOVE_IN_OFFSET_DAYS = 7;
-export const DEFAULT_SETUP_COST = '3000';
+export const DEFAULT_SETUP_COST = '';
 export const DEFAULT_BROKERAGE_FEE = '0';
 export const DEFAULT_MONTHLY_MEAL_COST = '3000';
+export const DEFAULT_INCLUDED_EXTRA_FOOD_COST = '0';
 
 export const RECOVERY_WAIVE_RATE = 0.5;
 export const RECOVERY_SPLIT_RATE = 0.5;
@@ -89,6 +94,43 @@ export const OCCUPANCY_OPTIONS: Array<{ value: OccupancyCount; label: string }> 
   { value: 2, label: '2 People' },
   { value: 3, label: '3 People' },
   { value: 4, label: '4 People' },
+];
+
+export const MEAL_QUALITY_OPTIONS: Array<{
+  grade: MealQualityGrade;
+  pillLabel: string;
+  shortTitle: string;
+  hint: string;
+  suggestedCost: number;
+}> = [
+  {
+    grade: 'A',
+    pillLabel: 'A · Meal quality assured',
+    shortTitle: 'Meal quality assured',
+    hint: 'reliably provided',
+    suggestedCost: 0,
+  },
+  {
+    grade: 'B',
+    pillLabel: 'B · Medium quality',
+    shortTitle: 'Medium quality',
+    hint: '~2 outside meals/wk',
+    suggestedCost: 1000,
+  },
+  {
+    grade: 'C',
+    pillLabel: 'C · Decent',
+    shortTitle: 'Decent',
+    hint: '~4 outside meals/wk',
+    suggestedCost: 2000,
+  },
+  {
+    grade: 'D',
+    pillLabel: 'D · Not assured',
+    shortTitle: 'Not assured',
+    hint: '~6+ outside meals/wk',
+    suggestedCost: 3000,
+  },
 ];
 
 export const DISTANCE_OPTIONS: DistanceOption[] = [
@@ -308,22 +350,6 @@ export const CITY_LOCALITIES: Record<City, LocalityOption[]> = {
   ],
 };
 
-export const DEMO_SCENARIO_VALUES = {
-  city: 'Bengaluru' as City,
-  locality: 'BTM / HSR Layout',
-  distanceBand: 'nearby' as DistanceBand,
-  mealsOption: 'included' as MealsOption,
-  monthlyMealCost: DEFAULT_MONTHLY_MEAL_COST,
-  accommodationType: 'PG / Hostel' as AccommodationType,
-  occupancy: 1 as OccupancyCount,
-  quoteBasis: 'individual' as QuoteBasis,
-  monthlyRent: '11000',
-  depositAsked: '33000',
-  brokerageFee: '5500',
-  setupCost: '3500',
-  availableCash: '55000',
-};
-
 export const CITIES: City[] = ['Kolkata', 'Bengaluru', 'Pune', 'Mumbai', 'Delhi NCR'];
 
 export const CITY_NORMS: Record<City, Record<AccommodationType, CityNormRange>> = {
@@ -413,6 +439,15 @@ export const DAY0_CHECKLIST_ITEMS: ChecklistItemDef[] = [
       'Ask explicitly about painting, maintenance, key, or society move-in fees.',
   },
   {
+    id: 'meal-quality-check',
+    dayOffset: HIDDEN_FEES_CHECK_LEAD_DAYS,
+    offsetLabel: 'T-2 Days',
+    category: 'Proof',
+    title: 'Verify Meal Quality & Timings',
+    description:
+      'Taste one meal or ask 2 current residents about meal quality and timings before paying.',
+  },
+  {
     id: 'meter-photos',
     dayOffset: 0,
     offsetLabel: 'Day 0',
@@ -437,21 +472,4 @@ export const DAY0_CHECKLIST_ITEMS: ChecklistItemDef[] = [
     description:
       'Ensure UPI/bank transfer memo clearly mentions "Refundable Security Deposit".',
   },
-];
-
-export const PROTOTYPE_SCOPE_INCLUDED = [
-  'Upfront fee breakdown (rent, deposit, brokerage & shifting costs)',
-  'Solo & shared occupancy (1–4 people) personal Day-0 share calculator',
-  'Illustrative city & locality zone benchmarks + distance commute estimate',
-  'Optional meal-cost monthly burn check & objective Quote Grade (A / B / C)',
-  'Date-based Day-0 checklist anchored to your planned move-in date',
-  'Signing-day surprise-fee stress test & interactive budget recovery simulator',
-];
-
-export const PROTOTYPE_SCOPE_OUT_OF_SCOPE = [
-  'Verified Grade A / B / C partner PG & shared-flat directory (excluded from MVP to keep quotes neutral and avoid unverified listings)',
-  'PDF lease OCR scanner',
-  'Live GPS map routing & real-time PG listing prices',
-  'Direct broadband / mover booking',
-  'Ongoing monthly roommate bill/expense splitting',
 ];

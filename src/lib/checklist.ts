@@ -32,25 +32,55 @@ export function shiftISODate(isoDate: string, deltaDays: number): string {
   return toLocalISODate(dt);
 }
 
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
 /**
- * Formats a YYYY-MM-DD date string into a concise Indian English date label.
- * Formula: dt.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+ * Formats a YYYY-MM-DD date string into Indian DD MMM YYYY format (e.g. 04 Jan 2027).
  *
  * @param isoDate - Date formatted as YYYY-MM-DD.
- * @returns Human-readable date string or 'Date not set' if invalid.
+ * @returns Human-readable DD MMM YYYY string or 'Date not set' if invalid.
  */
 export function formatReadableDate(isoDate: string): string {
   if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
     return 'Date not set';
   }
   const [y, m, d] = isoDate.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString('en-IN', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  const monthLabel = SHORT_MONTHS[m - 1];
+  if (!monthLabel || d < 1 || d > 31) {
+    return 'Date not set';
+  }
+  return `${String(d).padStart(2, '0')} ${monthLabel} ${y}`;
+}
+
+/**
+ * Formats a YYYY-MM-DD date string into short Indian DD MMM format (e.g. 30 Dec).
+ *
+ * @param isoDate - Date formatted as YYYY-MM-DD.
+ * @returns Concise DD MMM label or 'TBD' if invalid.
+ */
+export function formatShortIndianDate(isoDate: string): string {
+  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+    return 'TBD';
+  }
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const monthLabel = SHORT_MONTHS[m - 1];
+  if (!y || !monthLabel || d < 1 || d > 31) {
+    return 'TBD';
+  }
+  return `${String(d).padStart(2, '0')} ${monthLabel}`;
 }
 
 /**

@@ -39,8 +39,10 @@ export interface RecoverySimulationResult {
  * @returns Parsed number, 0 if empty, or NaN if non-numeric.
  */
 export function parseNonNegativeNumber(value: string): number {
-  const cleaned = value.trim();
-  if (!cleaned) return 0;
+  const trimmed = value.trim();
+  if (!trimmed) return 0;
+  const cleaned = trimmed.replace(/,/g, '');
+  if (!cleaned) return NaN;
   const parsed = Number(cleaned);
   return Number.isFinite(parsed) ? parsed : NaN;
 }
@@ -276,12 +278,11 @@ export function calculateRecoverySimulation(
   const baseNewReserve = availableCash - updatedTotal;
 
   const lever1Gain = Math.round(surpriseTotal * RECOVERY_WAIVE_RATE);
-  const lever2Base = brokerage > 0 ? brokerage : surpriseTotal;
-  const lever2Gain = Math.round(lever2Base * RECOVERY_SPLIT_RATE);
-  const lever3Gain = Math.min(
-    RECOVERY_DEFER_SETUP_CAP,
-    setup > 0 ? setup : RECOVERY_DEFER_SETUP_CAP
-  );
+  const lever2Gain =
+    brokerage > 0
+      ? Math.round(brokerage * RECOVERY_SPLIT_RATE)
+      : Math.max(0, surpriseTotal - lever1Gain);
+  const lever3Gain = Math.min(RECOVERY_DEFER_SETUP_CAP, Math.max(0, setup));
 
   const totalRecovered =
     (options.waiveHalfSurprise ? lever1Gain : 0) +

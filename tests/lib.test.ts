@@ -3,9 +3,10 @@ import {
   BROADBAND_LEAD_DAYS,
   CITIES,
   CITY_NORMS,
-  DEMO_SCENARIO_VALUES,
+  DAY0_CHECKLIST_ITEMS,
   HEALTHY_RESERVE_THRESHOLD,
   MoveInputs,
+  SURPRISE_PRESETS,
 } from '../src/data/constants';
 import {
   evaluateDepositBenchmark,
@@ -15,6 +16,7 @@ import {
   getCityNorm,
   getDistanceOption,
   getLocalityOption,
+  getMealQualityOption,
   getMonthlyMealCost,
 } from '../src/lib/benchmarks';
 import {
@@ -34,13 +36,13 @@ import {
 } from '../src/lib/calculations';
 import {
   formatReadableDate,
+  formatShortIndianDate,
   getChecklistItemDate,
   shiftISODate,
   toLocalISODate,
 } from '../src/lib/checklist';
 import {
   buildPreSigningScript,
-  createDemoScenarioInputs,
   createInitialInputs,
   formatINR,
   formatMultiplier,
@@ -51,6 +53,8 @@ const makeInputs = (overrides: Partial<MoveInputs> = {}): MoveInputs => ({
   locality: 'BTM / HSR Layout',
   distanceBand: 'nearby',
   mealsOption: 'included',
+  mealQualityGrade: 'A',
+  includedExtraFoodCost: '0',
   monthlyMealCost: '3000',
   accommodationType: 'PG / Hostel',
   occupancy: 1,
@@ -206,7 +210,8 @@ describe('calculations', () => {
         deferSetup: true,
       }
     );
-    expect(zeroSetup.lever3Gain).toBe(1500);
+    expect(zeroSetup.lever3Gain).toBe(0);
+    expect(zeroSetup.totalRecovered).toBe(0);
   });
 
   it('splits shared quote costs by occupancy while keeping availableCash personal', () => {
@@ -376,11 +381,35 @@ describe('benchmarks', () => {
     expect(otherAreaRent.summaryText).toContain('Within typical Kolkata PGs range');
   });
 
-  it('extracts monthly meal costs and grades quotes A, B, or C deterministically', () => {
+  it('extracts monthly meal costs (including meal quality extra food) and grades quotes A, B, or C deterministically', () => {
+    expect(getMealQualityOption('A')).toMatchObject({ grade: 'A', suggestedCost: 0 });
+    expect(getMealQualityOption('B')).toMatchObject({ grade: 'B', suggestedCost: 1000 });
+    expect(getMealQualityOption('C')).toMatchObject({ grade: 'C', suggestedCost: 2000 });
+    expect(getMealQualityOption('D')).toMatchObject({ grade: 'D', suggestedCost: 3000 });
+
     expect(getMonthlyMealCost('included', '3500')).toBe(0);
+    expect(getMonthlyMealCost('included', '3500', '1000')).toBe(1000);
+    expect(getMonthlyMealCost('included', '3500', 'bad')).toBe(0);
+    expect(getMonthlyMealCost('included', '3500', '999999999')).toBe(100000000);
     expect(getMonthlyMealCost('excluded', '3500')).toBe(3500);
     expect(getMonthlyMealCost('excluded', '')).toBe(0);
     expect(getMonthlyMealCost('excluded', '-500')).toBe(0);
+
+    // Day-0 upfront cash and Week-1 reserve never include Meal Quality extra food
+    const gradeAInputs = makeInputs({
+      mealQualityGrade: 'A',
+      includedExtraFoodCost: '0',
+    });
+    const gradeDInputs = makeInputs({
+      mealQualityGrade: 'D',
+      includedExtraFoodCost: '3000',
+    });
+    expect(calculateTotalUpfrontCash(gradeDInputs)).toBe(
+      calculateTotalUpfrontCash(gradeAInputs)
+    );
+    expect(calculateWeek1Reserve(55000, calculateTotalUpfrontCash(gradeDInputs))).toBe(
+      calculateWeek1Reserve(55000, calculateTotalUpfrontCash(gradeAInputs))
+    );
 
     const kolkataWithinDep = evaluateDepositBenchmark(
       'Kolkata',
@@ -425,16 +454,23 @@ describe('benchmarks', () => {
       }).grade
     ).toBe('C');
 
-    expect(
-      evaluateQuoteGrade({
-        city: 'Kolkata',
-        accommodationType: 'PG / Hostel',
-        depositBenchmark: kolkataAboveDep,
-        week1Reserve: 1500,
-        perPersonRent: 8000,
-        localityRent: karunamoyeeWithinRent,
-      })
-    ).toMatchObject({ grade: 'C', title: 'High Risk — Pause Token' });
+    const gradeCWithTriggers = evaluateQuoteGrade({
+      city: 'Kolkata',
+      accommodationType: 'PG / Hostel',
+      depositBenchmark: kolkataAboveDep,
+      week1Reserve: 1500,
+      perPersonRent: 8000,
+      localityRent: karunamoyeeWithinRent,
+    });
+    expect(gradeCWithTriggers).toMatchObject({
+      grade: 'C',
+      title: 'High Risk — Pause Token',
+    });
+    expect(gradeCWithTriggers.triggers).toHaveLength(3);
+    expect(gradeCWithTriggers.triggers[0]).toMatchObject({
+      label: 'Deposit multiple',
+      status: 'risk',
+    });
 
     expect(
       evaluateQuoteGrade({
@@ -448,16 +484,19 @@ describe('benchmarks', () => {
     ).toBe('C');
 
     // Grade A cases
-    expect(
-      evaluateQuoteGrade({
-        city: 'Kolkata',
-        accommodationType: 'PG / Hostel',
-        depositBenchmark: kolkataWithinDep,
-        week1Reserve: 4000,
-        perPersonRent: 8000,
-        localityRent: karunamoyeeWithinRent,
-      })
-    ).toMatchObject({ grade: 'A', title: 'Safe to Proceed' });
+    const gradeAWithTriggers = evaluateQuoteGrade({
+      city: 'Kolkata',
+      accommodationType: 'PG / Hostel',
+      depositBenchmark: kolkataWithinDep,
+      week1Reserve: 4000,
+      perPersonRent: 8000,
+      localityRent: karunamoyeeWithinRent,
+    });
+    expect(gradeAWithTriggers).toMatchObject({
+      grade: 'A',
+      title: 'Safe to Proceed',
+    });
+    expect(gradeAWithTriggers.triggers.every((t) => t.status === 'ok')).toBe(true);
 
     expect(
       evaluateQuoteGrade({
@@ -516,13 +555,13 @@ describe('checklist dates', () => {
     expect(shiftISODate('', -5)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it('formats readable Indian dates and handles missing dates', () => {
+  it('formats readable Indian dates as DD MMM YYYY and handles missing/invalid dates', () => {
     expect(formatReadableDate('')).toBe('Date not set');
     expect(formatReadableDate('invalid')).toBe('Date not set');
-    const formatted = getChecklistItemDate('2026-06-15', BROADBAND_LEAD_DAYS);
-    expect(formatted).toContain('10');
-    expect(formatted).toContain('Jun');
-    expect(formatted).toContain('2026');
+    expect(formatReadableDate('2027-01-04')).toBe('04 Jan 2027');
+    expect(formatShortIndianDate('')).toBe('TBD');
+    expect(formatShortIndianDate('2027-01-04')).toBe('04 Jan');
+    expect(getChecklistItemDate('2026-06-15', BROADBAND_LEAD_DAYS)).toBe('10 Jun 2026');
   });
 });
 
@@ -546,15 +585,14 @@ describe('formatters', () => {
     expect(formatMultiplier(Number.NaN)).toBe('0.0×');
   });
 
-  it('builds initial and demo inputs plus pre-signing scripts', () => {
+  it('builds initial inputs plus pre-signing scripts', () => {
     const initial = createInitialInputs();
     expect(initial.city).toBe('Kolkata');
     expect(initial.monthlyRent).toBe('');
+    expect(initial.setupCost).toBe('');
+    expect(initial.mealQualityGrade).toBe('A');
+    expect(initial.includedExtraFoodCost).toBe('0');
     expect(initial.moveInDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-
-    const demo = createDemoScenarioInputs();
-    expect(demo.city).toBe(DEMO_SCENARIO_VALUES.city);
-    expect(demo.monthlyRent).toBe('11000');
 
     const emptyChargesScript = buildPreSigningScript('Kolkata', 'Shared Flat', []);
     expect(emptyChargesScript).toContain('Kolkata shared flat');
@@ -745,5 +783,98 @@ describe('formatters', () => {
         localityRent: scenarioALoc,
       }).grade
     ).toBe('C');
+  });
+
+  it('passes Phase 3 edge cases: blank/zero/decimal/comma/extreme inputs, invariants, presets, boundaries & lever caps', () => {
+    // 1. Fresh zero state & division-by-zero safety
+    const empty = makeInputs({
+      monthlyRent: '',
+      depositAsked: '',
+      brokerageFee: '0',
+      setupCost: '',
+      availableCash: '',
+    });
+    expect(calculateTotalUpfrontCash(empty)).toBe(0);
+    expect(calculateWeek1Reserve(0, calculateTotalUpfrontCash(empty))).toBe(0);
+    expect(calculateDepositRatio(0, 0)).toBe(0);
+    expect(calculateDepositRatio(24000, -500)).toBe(0);
+    expect(formatMultiplier(calculateDepositRatio(0, 0))).toBe('0.0×');
+
+    // 2. Comma-formatted, decimal, negative, and huge inputs
+    expect(parseNonNegativeNumber('12,000')).toBe(12000);
+    expect(parseNonNegativeNumber('1,50,000')).toBe(150000);
+    expect(parseNonNegativeNumber('8500.5')).toBe(8500.5);
+    expect(parseNonNegativeNumber('10000000')).toBe(10000000);
+    expect(Number.isNaN(parseNonNegativeNumber(','))).toBe(true);
+    expect(Number.isNaN(parseNonNegativeNumber('12,abc'))).toBe(true);
+
+    const decimalInputs = makeInputs({
+      monthlyRent: '8500.5',
+      depositAsked: '17,000',
+      brokerageFee: '0',
+      setupCost: '2,500',
+      availableCash: '35,000',
+    });
+    const decimalDay0 = calculateTotalUpfrontCash(decimalInputs);
+    expect(decimalDay0).toBe(28000.5);
+    expect(calculateWeek1Reserve(35000, decimalDay0)).toBe(6999.5);
+
+    // 3. Recoverable + Spent Upfront === Day-0 & Solo-4 occupancy share invariants
+    for (const occupancy of [1, 2, 3, 4] as const) {
+      const splitInputs = makeInputs({
+        accommodationType: 'Shared Flat',
+        occupancy,
+        quoteBasis: 'total',
+        monthlyRent: '24000',
+        depositAsked: '72000',
+        brokerageFee: '12000',
+        setupCost: '4000',
+        availableCash: '50000',
+      });
+      const vals = extractPersonalMoveValues(splitInputs);
+      const day0 = calculateTotalUpfrontCash(splitInputs);
+      expect(vals.deposit + (vals.rent + vals.brokerage + vals.setup)).toBe(day0);
+      expect(Number.isFinite(day0)).toBe(true);
+      expect(Number.isNaN(day0)).toBe(false);
+    }
+
+    // 4. Checklist date rollovers: 05 Jan 2027 -> 31 Dec, 01 Mar 2027 -> 24 Feb, empty date
+    expect(shiftISODate('2027-01-05', BROADBAND_LEAD_DAYS)).toBe('2026-12-31');
+    expect(formatShortIndianDate('2026-12-31')).toBe('31 Dec');
+    expect(shiftISODate('2027-03-01', BROADBAND_LEAD_DAYS)).toBe('2027-02-24');
+    expect(formatShortIndianDate('2027-02-24')).toBe('24 Feb');
+    expect(formatReadableDate('')).toBe('Date not set');
+    expect(formatShortIndianDate('')).toBe('TBD');
+
+    // Checklist urgent category breakdown sums cleanly to DAY0_CHECKLIST_ITEMS.length
+    const preMoveCount = DAY0_CHECKLIST_ITEMS.filter((i) => i.dayOffset < 0).length;
+    const day0Count = DAY0_CHECKLIST_ITEMS.filter((i) => i.dayOffset === 0).length;
+    expect(preMoveCount + day0Count).toBe(DAY0_CHECKLIST_ITEMS.length);
+    expect(DAY0_CHECKLIST_ITEMS.length).toBe(7);
+
+    // 5. All quick-fill presets default strictly to Non-Refundable
+    expect(SURPRISE_PRESETS.every((p) => p.refundability === 'Non-Refundable')).toBe(
+      true
+    );
+
+    // 6. Lever caps with odd surprise fee + zero brokerage + large setup
+    const oddZeroBrokerage = calculateRecoverySimulation(
+      makeInputs({ brokerageFee: '0', setupCost: '5000' }),
+      [
+        {
+          id: 'odd1',
+          label: 'Odd Gate Fee',
+          amount: 1501,
+          refundability: 'Non-Refundable',
+        },
+      ],
+      { waiveHalfSurprise: true, splitIntoMonth2: true, deferSetup: true }
+    );
+    expect(oddZeroBrokerage.lever1Gain).toBe(751);
+    expect(oddZeroBrokerage.lever2Gain).toBe(750);
+    expect(oddZeroBrokerage.lever1Gain + oddZeroBrokerage.lever2Gain).toBe(1501);
+    expect(oddZeroBrokerage.lever3Gain).toBe(1500);
+    expect(oddZeroBrokerage.totalRecovered).toBe(3001);
+    expect(oddZeroBrokerage.totalRecovered).toBeGreaterThanOrEqual(0);
   });
 });

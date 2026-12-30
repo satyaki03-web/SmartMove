@@ -1,370 +1,145 @@
-import type { SVGProps } from 'react';
+import type { ComponentProps } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  BedDouble,
+  Building2,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Copy,
+  Home,
+  Info,
+  Lock,
+  MapPin,
+  MessageSquare,
+  Moon,
+  Plus,
+  Receipt,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  Sun,
+  TrendingUp,
+  Users,
+  Utensils,
+  Wallet,
+  X,
+} from 'lucide-react';
 
-type IconProps = SVGProps<SVGSVGElement>;
+type LucideProps = ComponentProps<typeof Home>;
 
-export function HouseOutlineIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5Z" />
-      <path d="M9 21v-7h6v7" />
-    </svg>
-  );
+export function HouseOutlineIcon(props: LucideProps) {
+  return <Home aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function CheckIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M5 12.5l4.5 4.5L19 7.5" />
-    </svg>
-  );
+export function BedDoubleIcon(props: LucideProps) {
+  return <BedDouble aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function WarningIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M12 3.5L2.5 20h19L12 3.5Z" />
-      <path d="M12 10v4" />
-      <path d="M12 17.25h.01" />
-    </svg>
-  );
+export function Building2Icon(props: LucideProps) {
+  return <Building2 aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function CalendarIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M16 3v4" />
-      <path d="M8 3v4" />
-      <path d="M3 10h18" />
-    </svg>
-  );
+export function UsersIcon(props: LucideProps) {
+  return <Users aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function CopyIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <rect x="9" y="9" width="12" height="12" rx="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  );
+export function UtensilsIcon(props: LucideProps) {
+  return <Utensils aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function CloseIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M18 6L6 18" />
-      <path d="M6 6l12 12" />
-    </svg>
-  );
+export function ShieldAlertIcon(props: LucideProps) {
+  return <ShieldAlert aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function MapPinIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
-      <circle cx="12" cy="11" r="2.25" />
-    </svg>
-  );
+export function CheckCircle2Icon(props: LucideProps) {
+  return <CheckCircle2 aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function FlaskIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M9 3h6" />
-      <path d="M10 3v6l-4.5 7.5A2 2 0 0 0 7.2 19.5h9.6a2 2 0 0 0 1.7-3L14 9V3" />
-      <path d="M7.5 14.5h9" />
-    </svg>
-  );
+export function CheckIcon(props: LucideProps) {
+  return <Check aria-hidden="true" strokeWidth={2.2} {...props} />;
 }
 
-export function InfoCircleIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 16v-4" />
-      <path d="M12 8h.01" />
-    </svg>
-  );
+export function WarningIcon(props: LucideProps) {
+  return <AlertTriangle aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function ReceiptIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M5 3v18l2.5-1.5L10 21l2-1.5L14 21l2.5-1.5L19 21V3l-2.5 1.5L14 3l-2 1.5L10 3 7.5 4.5 5 3Z" />
-      <path d="M8.5 9h7" />
-      <path d="M8.5 13h7" />
-    </svg>
-  );
+export function CalendarIcon(props: LucideProps) {
+  return <Calendar aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function ShieldCheckIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M12 3l7 3v5c0 4.5-3 8.3-7 9.8C8 19.3 5 15.5 5 11V6l7-3Z" />
-      <path d="M9.5 12l1.8 1.8 3.5-3.8" />
-    </svg>
-  );
+export function CopyIcon(props: LucideProps) {
+  return <Copy aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function TrendingUpIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M3 17l6-6 4 4 7-7" />
-      <path d="M15 8h5v5" />
-    </svg>
-  );
+export function CloseIcon(props: LucideProps) {
+  return <X aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function MessageSquareIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10Z" />
-      <path d="M8 9h8" />
-      <path d="M8 13h5" />
-    </svg>
-  );
+export function MapPinIcon(props: LucideProps) {
+  return <MapPin aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function LockIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V7a4 4 0 1 1 8 0v4" />
-    </svg>
-  );
+export function SunIcon(props: LucideProps) {
+  return <Sun aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function BedIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M3 7v11" />
-      <path d="M21 18v-5a3 3 0 0 0-3-3H8v8" />
-      <path d="M3 14h18" />
-      <circle cx="5.5" cy="10.5" r="1.5" />
-    </svg>
-  );
+export function MoonIcon(props: LucideProps) {
+  return <Moon aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function ArrowRightIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M5 12h14" />
-      <path d="M13 6l6 6-6 6" />
-    </svg>
-  );
+export function RotateCcwIcon(props: LucideProps) {
+  return <RotateCcw aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function ArrowLeftIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M19 12H5" />
-      <path d="M11 6l-6 6 6 6" />
-    </svg>
-  );
+export function InfoCircleIcon(props: LucideProps) {
+  return <Info aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function PlusIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M12 5v14" />
-      <path d="M5 12h14" />
-    </svg>
-  );
+export function ReceiptIcon(props: LucideProps) {
+  return <Receipt aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function ClockIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </svg>
-  );
+export function ShieldCheckIcon(props: LucideProps) {
+  return <ShieldCheck aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
 
-export function ChevronDownIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  );
+export function TrendingUpIcon(props: LucideProps) {
+  return <TrendingUp aria-hidden="true" strokeWidth={1.9} {...props} />;
+}
+
+export function MessageSquareIcon(props: LucideProps) {
+  return <MessageSquare aria-hidden="true" strokeWidth={1.9} {...props} />;
+}
+
+export function LockIcon(props: LucideProps) {
+  return <Lock aria-hidden="true" strokeWidth={1.9} {...props} />;
+}
+
+export function ArrowRightIcon(props: LucideProps) {
+  return <ArrowRight aria-hidden="true" strokeWidth={2} {...props} />;
+}
+
+export function ArrowLeftIcon(props: LucideProps) {
+  return <ArrowLeft aria-hidden="true" strokeWidth={2} {...props} />;
+}
+
+export function PlusIcon(props: LucideProps) {
+  return <Plus aria-hidden="true" strokeWidth={2} {...props} />;
+}
+
+export function ClockIcon(props: LucideProps) {
+  return <Clock aria-hidden="true" strokeWidth={1.9} {...props} />;
+}
+
+export function ChevronDownIcon(props: LucideProps) {
+  return <ChevronDown aria-hidden="true" strokeWidth={2} {...props} />;
+}
+
+export function WalletIcon(props: LucideProps) {
+  return <Wallet aria-hidden="true" strokeWidth={1.9} {...props} />;
 }
